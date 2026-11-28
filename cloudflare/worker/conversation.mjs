@@ -75,62 +75,68 @@ function withStateData(conversation, additions) {
 
 function mainMenuReply() {
     return (
-        "Welcome to Daily Finance India!\n\n" +
-        "I can help you understand your loan EMI, outstanding balance, interest costs and prepayment benefits.\n\n" +
-        "What would you like to do?\n\n" +
-        "1. Calculate a New Loan EMI\n" +
-        "Find the EMI, total interest and total repayment for a new loan.\n\n" +
-        "2. Analyse an Existing Loan\n" +
-        "Check your current loan position, understand interest-rate changes or calculate prepayment benefits.\n\n" +
-        "Reply with 1 or 2.\n\n" +
-        "Send HELP for instructions."
+        "DAILY FINANCE INDIA\n\n" +
+        "Welcome. Choose a calculation:\n\n" +
+        "1 - New Loan EMI\n" +
+        "Find monthly EMI and interest totals.\n\n" +
+        "2 - Existing Loan Analysis\n" +
+        "Review your balance, revised rate or prepayments.\n\n" +
+        "Reply with 1 or 2."
     );
 }
 
 function existingMenuReply() {
     return (
+        "DAILY FINANCE INDIA\n" +
         "Existing Loan Analysis\n\n" +
-        "What would you like to know about your current loan?\n\n" +
-        "1. Current Loan Position\n" +
-        "Find out how much you still owe and how much future interest you may pay.\n\n" +
-        "2. Interest-Rate Revision\n" +
-        "Understand what happens if your bank increases or decreases your interest rate.\n\n" +
-        "3. Prepayment Planning\n" +
-        "Find out how much interest you could save by making additional payments.\n\n" +
+        "Choose what to analyse:\n\n" +
+        "1 - Current Loan Position\n" +
+        "Projected tenure and future interest.\n\n" +
+        "2 - Interest-Rate Revision\n" +
+        "Compare EMI and tenure strategies.\n\n" +
+        "3 - Prepayment Planning\n" +
+        "Compare tenure and EMI benefits.\n\n" +
         "Reply with 1, 2 or 3."
     );
 }
 
 function startNewLoanReply() {
     return (
-        "How much loan do you need?\n\n" +
-        "Enter the amount in rupees, lakh or crore.\n\n" +
-        "Examples:\n" +
-        "500000\n" +
-        "5 lakh\n" +
-        "50 lakh"
+        "DAILY FINANCE INDIA\n" +
+        "Step 1 of 3 - Loan Amount\n\n" +
+        "How much is the loan?\n\n" +
+        "You can enter rupees, lakh or crore.\n" +
+        "Examples: 500000, 5 lakh or 50 lakh"
     );
 }
 
 function formatNewLoanResult(result, principal, rate, months) {
     return (
+        "DAILY FINANCE INDIA\n" +
+        "New Loan Summary\n\n" +
+        "LOAN DETAILS\n" +
         `Loan Amount: ${formatINR(principal)}\n` +
         `Interest Rate: ${rate}% p.a.\n` +
         `Loan Tenure: ${formatTenure(months)}\n\n` +
+        "RESULT\n" +
         `Monthly EMI: ${formatINR(result.monthlyEmi)}\n` +
         `Total Interest: ${formatINR(result.totalInterest)}\n` +
         `Total Repayment: ${formatINR(result.totalRepayment)}\n\n` +
-        "1. Calculate another new loan.\n" +
-        "2. Analyse an existing loan.\n" +
-        "3. Main menu."
+        "WHAT NEXT?\n" +
+        "1 - Calculate another new loan\n" +
+        "2 - Analyse an existing loan\n" +
+        "3 - Main menu\n\n" +
+        "Reply with 1, 2 or 3."
     );
 }
 
 function formatNewLoanResultOptions() {
     return (
-        "1. Calculate another new loan.\n" +
-        "2. Analyse an existing loan.\n" +
-        "3. Main menu."
+        "WHAT NEXT?\n" +
+        "1 - Calculate another new loan\n" +
+        "2 - Analyse an existing loan\n" +
+        "3 - Main menu\n\n" +
+        "Reply with 1, 2 or 3."
     );
 }
 
@@ -140,6 +146,18 @@ function estimateDisclaimer() {
         "monthly interest at annual rate divided by 12. It does not include " +
         "historical interest already paid. Lender-specific rounding, fees, " +
         "payment timing and contractual terms may differ. Verify with your lender."
+    );
+}
+
+function existingLoanSummaryReply(summary) {
+    return (
+        summary +
+        "\n\nWHAT NEXT?\n" +
+        "What would you like to analyse next?\n\n" +
+        "1 - Current Loan Position\n" +
+        "2 - Interest-Rate Revision\n" +
+        "3 - Prepayment Planning\n\n" +
+        "Reply with 1, 2 or 3."
     );
 }
 
@@ -154,24 +172,30 @@ function formatCurrentPosition(simulation, outstanding, rate, emi, months) {
             `${projectedMonths} months, compared with the stated remaining tenure ` +
             `of ${months} months.`;
     }
-    return (
+    return existingLoanSummaryReply(
+        "DAILY FINANCE INDIA\n" +
         "Current Loan Position\n\n" +
+        "LOAN POSITION\n" +
         `Outstanding Balance: ${formatINR(outstanding)}\n` +
         `Current Interest Rate: ${rate}% p.a.\n` +
         `Current Monthly EMI: ${formatINR(emi)}\n\n` +
+        "PROJECTION\n" +
         `Contractual Remaining Tenure: ${formatTenure(months)}\n` +
         `Calculated Payoff Tenure: ${formatTenure(projectedMonths)}\n` +
         `Projected Future Interest: ${formatINR(baseline.totalInterest)}\n` +
         `Projected Future Repayment: ${formatINR(baseline.totalRepayment)}` +
         warning +
         "\n\n" +
+        "IMPORTANT\n" +
         estimateDisclaimer()
     );
 }
 
 function formatRateRevision(simulation, currentRate, revisedRate, emi) {
-    return (
+    return existingLoanSummaryReply(
+        "DAILY FINANCE INDIA\n" +
         "Interest-Rate Revision\n\n" +
+        "INPUTS\n" +
         `Original Rate: ${currentRate}% p.a.\n` +
         `Revised Rate: ${revisedRate}% p.a.\n` +
         `Existing EMI: ${formatINR(emi)}\n\n` +
@@ -186,31 +210,28 @@ function formatRateRevision(simulation, currentRate, revisedRate, emi) {
         `Future Interest: ${formatINR(simulation.keepTenure.totalInterest)}\n` +
         `Future Repayment: ${formatINR(simulation.keepTenure.totalRepayment)}\n` +
         `Interest Difference: ${signedCurrency(simulation.keepTenureInterestChange)}\n\n` +
-        estimateDisclaimer() +
-        "\n\nSend 1, 2 or 3 for another existing-loan option.\n" +
-        "Send MENU for the main menu."
+        estimateDisclaimer()
     );
 }
 
 function formatPrepayments(simulation) {
     const tenureSavings = simulation.reduceTenureInstallmentsSaved;
     const reduceEmiSavings = simulation.reduceEmiInterestSaved;
-    return (
+    return existingLoanSummaryReply(
+        "DAILY FINANCE INDIA\n" +
         "Multiple Prepayment Comparison\n\n" +
-        "Strategy A - Reduce tenure\n" +
+        "STRATEGY A - Reduce Tenure\n" +
         `EMI Kept: ${formatINR(simulation.reduceTenure.emi)}\n` +
         `Projected Tenure: ${formatTenure(simulation.reduceTenure.installments)}\n` +
         `Future Interest: ${formatINR(simulation.reduceTenure.totalInterest)}\n` +
         `Tenure Saved: ${tenureSavings === null ? "Unavailable" : signedMonths(tenureSavings)}\n` +
         `Interest Saved: ${signedCurrency(simulation.reduceTenureInterestSaved)}\n\n` +
-        "Strategy B - Reduce EMI\n" +
+        "STRATEGY B - Reduce EMI\n" +
         `Revised EMI: ${formatINR(simulation.reduceEmi.emi)}\n` +
         `Tenure Kept: ${formatTenure(simulation.reduceEmi.installments)}\n` +
         `Future Interest: ${formatINR(simulation.reduceEmi.totalInterest)}\n` +
         `Interest Difference: ${signedCurrency(reduceEmiSavings === null ? null : -reduceEmiSavings)}\n\n` +
-        estimateDisclaimer() +
-        "\n\nSend 1, 2 or 3 for another existing-loan option.\n" +
-        "Send MENU for the main menu."
+        estimateDisclaimer()
     );
 }
 
@@ -323,27 +344,27 @@ export function buildMessageOutcome(text, conversation) {
     if (conversation.state === STATE.PRINCIPAL) {
         const principal = parsePrincipal(message);
         if (principal === null) {
-            return { reply: "Invalid loan amount. Enter an amount such as 500000, 5 lakh or 5 crore. Maximum: ₹100 crore." };
+            return { reply: "Check the Loan Amount\n\nEnter a positive amount such as 500000, 5 lakh or 5 crore. Maximum: ₹100 crore." };
         }
         return {
             nextConversation: { ...conversation, principal, state: STATE.RATE },
-            reply: `Loan amount: ${formatINR(principal)}\n\nStep 2 of 3: Enter the annual interest rate. Example: 9.5`
+            reply: `Loan Amount received: ${formatINR(principal)}\n\nDAILY FINANCE INDIA\nStep 2 of 3 - Interest Rate\n\nWhat is the annual interest rate?\nExample: 9.5 or 9.5%`
         };
     }
     if (conversation.state === STATE.RATE) {
         const rate = parseRate(message);
         if (rate === null) {
-            return { reply: "Invalid interest rate. Enter 0 to 100, for example 9.5 or 9.5%." };
+            return { reply: "Check the Interest Rate\n\nEnter 0 to 100, for example 9.5 or 9.5%." };
         }
         return {
             nextConversation: { ...conversation, rate, state: STATE.TENURE },
-            reply: `Interest rate: ${rate}% p.a.\n\nStep 3 of 3: Enter the loan tenure. Example: 5 years or 60 months.`
+            reply: `Interest Rate received: ${rate}% p.a.\n\nDAILY FINANCE INDIA\nStep 3 of 3 - Loan Tenure\n\nHow long is the loan?\nExample: 5 years or 60 months`
         };
     }
     if (conversation.state === STATE.TENURE) {
         const months = parseTenure(message);
         if (months === null) {
-            return { reply: "Invalid loan tenure. Enter 1 to 600 months, for example 60 months or 5 years." };
+            return { reply: "Check the Loan Tenure\n\nEnter 1 to 600 months, for example 60 months or 5 years." };
         }
         try {
             const result = calculateLoan(conversation.principal, conversation.rate, months);
@@ -423,7 +444,7 @@ export function buildMessageOutcome(text, conversation) {
             }
             return {
                 nextConversation: { ...conversation, principal: null, rate: null, tenureMonths: null, state: STATE.EXISTING_OUTSTANDING, stateData: JSON.stringify({ capability: "position" }) },
-                reply: "What is your current outstanding loan balance?\n\nThis is the amount you still owe the bank, NOT the original loan amount.\n\nExample: 35 lakh"
+                reply: "DAILY FINANCE INDIA\nStep 1 of 4 - Outstanding Balance\n\nWhat do you still owe the bank?\nEnter the current balance, not the original loan amount.\nExample: 35 lakh"
             };
         }
         if (command === "2") {
@@ -431,12 +452,12 @@ export function buildMessageOutcome(text, conversation) {
             if (data.outstanding && data.currentRate !== undefined && data.emi && data.remainingTenure) {
                 return {
                     nextConversation: { ...conversation, state: STATE.EXISTING_REVISED_RATE, stateData: JSON.stringify({ ...data, capability: "rate" }) },
-                    reply: "What is the revised annual interest rate?\n\nExample: 8.5%"
+                    reply: "DAILY FINANCE INDIA\nRevised Interest Rate\n\nWhat is the revised annual interest rate?\nExample: 8.5%"
                 };
             }
             return {
                 nextConversation: { ...conversation, principal: null, rate: null, tenureMonths: null, state: STATE.EXISTING_OUTSTANDING, stateData: JSON.stringify({ capability: "rate" }) },
-                reply: "What is your current outstanding loan balance?\n\nThis is the amount you still owe the bank, NOT the original loan amount.\n\nExample: 35 lakh"
+                reply: "DAILY FINANCE INDIA\nStep 1 of 4 - Outstanding Balance\n\nWhat do you still owe the bank?\nEnter the current balance, not the original loan amount.\nExample: 35 lakh"
             };
         }
         if (command === "3") {
@@ -444,12 +465,12 @@ export function buildMessageOutcome(text, conversation) {
             if (data.outstanding && data.currentRate !== undefined && data.emi && data.remainingTenure) {
                 return {
                     nextConversation: { ...conversation, state: STATE.PREPAYMENT_EVENT, stateData: JSON.stringify({ ...data, capability: "prepayment", prepayments: [] }) },
-                    reply: "Enter one prepayment as \"amount, installment number\".\nExamples: 100000, 12 or 1 lakh, 12.\nAfter one or more entries, send DONE."
+                    reply: "DAILY FINANCE INDIA\nPrepayment Planning\n\nEnter: amount, installment number\nExamples: 100000, 12 or 1 lakh, 12\nAdd entries, then reply DONE."
                 };
             }
             return {
                 nextConversation: { ...conversation, principal: null, rate: null, tenureMonths: null, state: STATE.EXISTING_OUTSTANDING, stateData: JSON.stringify({ capability: "prepayment", prepayments: [] }) },
-                reply: "What is your current outstanding loan balance?\n\nThis is the amount you still owe the bank, NOT the original loan amount.\n\nExample: 35 lakh"
+                reply: "DAILY FINANCE INDIA\nStep 1 of 4 - Outstanding Balance\n\nWhat do you still owe the bank?\nEnter the current balance, not the original loan amount.\nExample: 35 lakh"
             };
         }
         return { reply: "Please reply 1, 2 or 3.\n\n" + existingMenuReply() };
@@ -458,35 +479,35 @@ export function buildMessageOutcome(text, conversation) {
     if (conversation.state === STATE.EXISTING_OUTSTANDING) {
         const outstanding = parsePrincipal(message);
         if (outstanding === null) {
-            return { reply: "Invalid outstanding balance. Enter a positive amount up to ₹100 crore, for example 10 lakh." };
+            return { reply: "Check the Outstanding Balance\n\nEnter a positive amount up to ₹100 crore, for example 10 lakh." };
         }
         return {
             nextConversation: withStateData({ ...conversation, state: STATE.EXISTING_RATE, principal: null }, { outstanding }),
-            reply: "What is your current annual interest rate?\n\nExample: 8.5%"
+            reply: `Outstanding Balance received: ${formatINR(outstanding)}\n\nDAILY FINANCE INDIA\nStep 2 of 4 - Current Interest Rate\n\nWhat is your current annual interest rate?\nExample: 8.5%`
         };
     }
     if (conversation.state === STATE.EXISTING_RATE) {
         const rate = parseRate(message);
-        if (rate === null) return { reply: "Invalid interest rate. Enter 0 to 100, for example 9.5." };
+        if (rate === null) return { reply: "Check the Current Interest Rate\n\nEnter 0 to 100, for example 9.5 or 9.5%." };
         return {
             nextConversation: withStateData({ ...conversation, state: STATE.EXISTING_EMI, rate: null }, { currentRate: rate }),
-            reply: "How much EMI are you currently paying every month?\n\nExample: 40000"
+            reply: `Current Interest Rate received: ${rate}% p.a.\n\nDAILY FINANCE INDIA\nStep 3 of 4 - Monthly EMI\n\nHow much EMI do you currently pay each month?\nExample: 40000`
         };
     }
     if (conversation.state === STATE.EXISTING_EMI) {
         const emi = parsePrincipal(message);
-        if (emi === null) return { reply: "Invalid EMI. Enter a positive monthly EMI in rupees, for example 25000." };
+        if (emi === null) return { reply: "Check the Monthly EMI\n\nEnter a positive amount in rupees, for example 25000." };
         return {
             nextConversation: withStateData(
                 { ...conversation, state: STATE.EXISTING_TENURE },
                 { emi }
             ),
-            reply: "How many months or years are left on your loan?\n\nExamples:\n140 months\n12 years"
+            reply: `Monthly EMI received: ${formatINR(emi)}\n\nDAILY FINANCE INDIA\nStep 4 of 4 - Remaining Tenure\n\nHow many months or years remain?\nExample: 140 months or 12 years`
         };
     }
     if (conversation.state === STATE.EXISTING_TENURE) {
         const months = parseTenure(message);
-        if (months === null) return { reply: "Invalid remaining tenure. Enter 1 to 600 months, for example 60 months or 5 years." };
+        if (months === null) return { reply: "Check the Remaining Tenure\n\nEnter 1 to 600 months, for example 60 months or 5 years." };
 
         const data = readStateData(conversation);
         const outstanding = data.outstanding;
@@ -508,20 +529,20 @@ export function buildMessageOutcome(text, conversation) {
         if (data.capability === "rate") {
             return {
                 nextConversation: withStateData({ ...conversation, state: STATE.EXISTING_REVISED_RATE, tenureMonths: null }, { remainingTenure: months }),
-                reply: "What is the revised annual interest rate?\n\nExample: 8.5%"
+                reply: "DAILY FINANCE INDIA\nRevised Interest Rate\n\nWhat is the revised annual interest rate?\nExample: 8.5%"
             };
         }
         if (data.capability === "prepayment") {
             return {
                 nextConversation: withStateData({ ...conversation, state: STATE.PREPAYMENT_EVENT, tenureMonths: null }, { remainingTenure: months, prepayments: [] }),
-                reply: "Enter one prepayment as \"amount, installment number\".\nExamples: 100000, 12 or 1 lakh, 12.\nAfter one or more entries, send DONE."
+                reply: "DAILY FINANCE INDIA\nPrepayment Planning\n\nEnter: amount, installment number\nExamples: 100000, 12 or 1 lakh, 12\nAdd entries, then reply DONE."
             };
         }
     }
 
     if (conversation.state === STATE.EXISTING_REVISED_RATE) {
         const revisedRate = parseRate(message);
-        if (revisedRate === null) return { reply: "Invalid revised rate. Enter 0 to 100, for example 8.5." };
+        if (revisedRate === null) return { reply: "Check the Revised Interest Rate\n\nEnter 0 to 100, for example 8.5 or 8.5%." };
         const data = readStateData(conversation);
         try {
             const simulation = simulateRateRevision(
@@ -545,7 +566,7 @@ export function buildMessageOutcome(text, conversation) {
         const data = readStateData(conversation);
         if (command === "DONE") {
             if (!Array.isArray(data.prepayments) || data.prepayments.length === 0) {
-                return { reply: "Add at least one prepayment before sending DONE. Example: 100000, 12." };
+                    return { reply: "No Prepayment Added\n\nEnter at least one entry, for example 100000, 12. Reply DONE after adding entries." };
             }
             try {
                 const simulation = simulatePrepayments(
@@ -566,16 +587,16 @@ export function buildMessageOutcome(text, conversation) {
         }
         const event = parsePrepayment(message, data.remainingTenure);
         if (!event) {
-            return { reply: "Invalid prepayment. Use \"amount, installment number\", for example 100000, 12. The installment must be within the remaining tenure." };
+            return { reply: "Check the Prepayment\n\nUse: amount, installment number\nExample: 100000, 12\nThe installment must be within the remaining tenure." };
         }
         const prepayments = [...(data.prepayments || []), event];
         const total = prepayments.reduce((sum, item) => sum + item.amount, 0);
         if (event.amount > data.outstanding || total > data.outstanding) {
-            return { reply: "Prepayments must not exceed the outstanding balance. Enter a smaller amount or send DONE." };
+            return { reply: "Prepayment Total Too High\n\nThe entries cannot exceed the outstanding balance. Enter a smaller amount or reply DONE." };
         }
         return {
             nextConversation: withStateData({ ...conversation, state: STATE.PREPAYMENT_EVENT }, { prepayments }),
-            reply: `Prepayment added: ${formatINR(event.amount)} at installment ${event.installmentNumber}.\n\nEnter another as \"amount, installment number\", or send DONE.`
+            reply: `Prepayment added\nAmount: ${formatINR(event.amount)}\nInstallment: ${event.installmentNumber}\n\nAdd another: amount, installment number\nOr reply DONE to calculate.`
         };
     }
 

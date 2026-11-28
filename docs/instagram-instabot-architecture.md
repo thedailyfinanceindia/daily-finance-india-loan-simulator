@@ -363,6 +363,88 @@ the capability menu again does not repeat the four basic questions:
 - Rate revision asks only for the revised rate.
 - Prepayment planning asks only for prepayment entries.
 
+After any of the three successful existing-loan summaries, the same
+`existingLoanSummaryReply` wrapper keeps the conversation in
+`WAITING_FOR_EXISTING_MENU` and asks:
+
+```text
+What would you like to analyse next?
+
+Reply with:
+
+1 - Current Loan Position
+2 - Interest-Rate Revision
+3 - Prepayment Planning
+```
+
+This follow-up is generated outside individual summary formatters so position,
+rate revision, and prepayment responses cannot diverge. Invalid menu replies
+preserve the snapshot and remain in `WAITING_FOR_EXISTING_MENU`.
+
+## 11A. User-facing message conventions
+
+The chatbot uses concise text-only messages because the existing Instagram
+Send API integration sends `message.text` and does not send platform-specific
+cards or quick-reply payloads. Numeric menu instructions remain the fallback
+for every menu, prompt, and summary.
+
+All user-facing messages follow these conventions:
+
+- Start menus and summaries with `DAILY FINANCE INDIA`.
+- Use short headings such as `LOAN DETAILS`, `RESULT`, `PROJECTION`, and
+  `WHAT NEXT?` to group information.
+- Use `Step 1 of 4` through `Step 4 of 4` for existing-loan collection and
+  `Step 1 of 3` through `Step 3 of 3` for new-loan collection.
+- Keep menu choices in the form `1 - Title`, `2 - Title`, or `3 - Title`.
+- End actionable choices with an explicit `Reply with` instruction.
+- Explain an invalid value, show a valid example, and keep the conversation in
+  the current state.
+- Keep representative messages below 1000 characters to remain mobile-friendly.
+
+Before-and-after examples:
+
+```text
+Before:
+Welcome to Daily Finance India!
+
+I can help you understand your loan EMI, outstanding balance, interest costs
+and prepayment benefits...
+
+After:
+DAILY FINANCE INDIA
+
+Welcome. Choose a calculation:
+
+1 - New Loan EMI
+Find monthly EMI and interest totals.
+
+2 - Existing Loan Analysis
+Review your balance, revised rate or prepayments.
+
+Reply with 1 or 2.
+```
+
+```text
+Before:
+What is your current outstanding loan balance?
+
+This is the amount you still owe the bank, NOT the original loan amount.
+
+Example: 35 lakh
+
+After:
+DAILY FINANCE INDIA
+Step 1 of 4 - Outstanding Balance
+
+What do you still owe the bank?
+Enter the current balance, not the original loan amount.
+Example: 35 lakh
+```
+
+Interactive Meta quick replies or buttons are intentionally not added until the
+Instagram integration has a tested payload format, failure handling, and
+platform contract. Text menus currently provide an immediately usable fallback.
+
 ## 12. Existing-loan capability 1: Current Position
 
 After the shared inputs, the worker calls:

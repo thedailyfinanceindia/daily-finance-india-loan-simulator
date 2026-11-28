@@ -73,7 +73,7 @@ async function verifyConcurrentDeliveryAndOrdering(context) {
     }
     assert.match(
         env.DB.outbound.get("start-0").message_text,
-        /Welcome to Daily Finance India!/
+        /DAILY FINANCE INDIA/
     );
     assert.match(
         env.DB.outbound.get("start-0").message_text,
@@ -227,6 +227,7 @@ async function verifyConcurrentDeliveryAndOrdering(context) {
 async function verifyExistingLoanFlows(context) {
     const { worker, secret, baseTimestamp, env } = context;
     const senderId = "test-sender-10";
+    const existingFollowUp = /WHAT NEXT\?\nWhat would you like to analyse next\?\n\n1 - Current Loan Position\n2 - Interest-Rate Revision\n3 - Prepayment Planning\n\nReply with 1, 2 or 3\./;
 
     await worker.fetch(
         await signedRequest(
@@ -283,6 +284,28 @@ async function verifyExistingLoanFlows(context) {
         env.DB.outbound.get("position-5").message_text,
         /Calculated Payoff Tenure/
     );
+    assert.match(
+        env.DB.outbound.get("position-5").message_text,
+        existingFollowUp
+    );
+    await worker.fetch(
+        await signedRequest(
+            senderId,
+            "position-invalid-4",
+            "4",
+            secret,
+            baseTimestamp + 819
+        ),
+        env
+    );
+    assert.match(
+        env.DB.outbound.get("position-invalid-4").message_text,
+        /Please reply 1, 2 or 3/
+    );
+    assert.equal(
+        env.DB.conversations.get(senderId).state,
+        "WAITING_FOR_EXISTING_MENU"
+    );
 
     for (const [messageId, text] of [
         ["rate-1", "2"],
@@ -308,6 +331,28 @@ async function verifyExistingLoanFlows(context) {
         env.DB.outbound.get("rate-2").message_text,
         /Scenario B - Keep remaining tenure unchanged/
     );
+    assert.match(
+        env.DB.outbound.get("rate-2").message_text,
+        existingFollowUp
+    );
+    await worker.fetch(
+        await signedRequest(
+            senderId,
+            "rate-invalid-text",
+            "unexpected",
+            secret,
+            baseTimestamp + 839
+        ),
+        env
+    );
+    assert.match(
+        env.DB.outbound.get("rate-invalid-text").message_text,
+        /Please reply 1, 2 or 3/
+    );
+    assert.equal(
+        env.DB.conversations.get(senderId).state,
+        "WAITING_FOR_EXISTING_MENU"
+    );
 
     for (const [messageId, text] of [
         ["prepay-1", "3"],
@@ -328,11 +373,80 @@ async function verifyExistingLoanFlows(context) {
     }
     assert.match(
         env.DB.outbound.get("prepay-3").message_text,
-        /Strategy A - Reduce tenure/
+        /STRATEGY A - Reduce Tenure/
     );
     assert.match(
         env.DB.outbound.get("prepay-3").message_text,
-        /Strategy B - Reduce EMI/
+        /STRATEGY B - Reduce EMI/
+    );
+    assert.match(
+        env.DB.outbound.get("prepay-3").message_text,
+        existingFollowUp
+    );
+    await worker.fetch(
+        await signedRequest(
+            senderId,
+            "prepay-invalid-empty",
+            " ",
+            secret,
+            baseTimestamp + 859
+        ),
+        env
+    );
+    assert.match(
+        env.DB.outbound.get("prepay-invalid-empty").message_text,
+        /Please reply 1, 2 or 3/
+    );
+    assert.equal(
+        env.DB.conversations.get(senderId).state,
+        "WAITING_FOR_EXISTING_MENU"
+    );
+    await worker.fetch(
+        await signedRequest(
+            senderId,
+            "prepay-select-1",
+            "1",
+            secret,
+            baseTimestamp + 860
+        ),
+        env
+    );
+    assert.equal(
+        env.DB.conversations.get(senderId).state,
+        "WAITING_FOR_EXISTING_MENU"
+    );
+    assert.match(
+        env.DB.outbound.get("prepay-select-1").message_text,
+        /Current Loan Position/
+    );
+    assert.match(
+        env.DB.outbound.get("prepay-select-1").message_text,
+        existingFollowUp
+    );
+
+    await worker.fetch(
+        await signedRequest(
+            senderId,
+            "prepay-select-2",
+            "2",
+            secret,
+            baseTimestamp + 861
+        ),
+        env
+    );
+    assert.equal(
+        env.DB.conversations.get(senderId).state,
+        "WAITING_FOR_EXISTING_REVISED_RATE"
+    );
+    await worker.fetch(
+        await signedRequest(
+            senderId,
+            "prepay-select-2-cancel",
+            "RESET",
+            secret,
+            baseTimestamp + 862
+        ),
+        env
     );
 }
 
@@ -824,15 +938,15 @@ async function verifyFinalResultRecovery(context) {
     );
     assert.match(
         env.DB.outbound.get("final-tenure").message_text,
-        /1\. Calculate another new loan/
+        /1 - Calculate another new loan/
     );
     assert.match(
         env.DB.outbound.get("final-tenure").message_text,
-        /2\. Analyse an existing loan/
+        /2 - Analyse an existing loan/
     );
     assert.match(
         env.DB.outbound.get("final-tenure").message_text,
-        /3\. Main menu/
+        /3 - Main menu/
     );
     assert.equal(
         env.DB.inbox.get("final-tenure").status,
