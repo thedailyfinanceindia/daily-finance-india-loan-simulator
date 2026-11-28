@@ -1,38 +1,25 @@
 import { formatINR } from "./scenario_view.js";
 import { initializeScenarioPlanner } from "./scenario_planner.js";
+import { initializeLoanControls } from "./app_controls.js";
+import {
+    animateEmi,
+    clearCalculatedOutput,
+    renderBreakdown,
+    renderTenureComparison,
+    renderWhatIf,
+    showResultUpdate
+} from "./loan_view.js";
 
-const form = document.getElementById("loan-form");
-const calculateButton = document.getElementById("calculate-button");
 const errorMessage = document.getElementById("error-message");
 const results = document.getElementById("results");
 const enableScenarioPlanner = initializeScenarioPlanner();
 let loanCalculator = null;
 
-async function initializeCalculator() {
-    try {
-        if (typeof globalThis.createLoanCalculator !== "function") {
-            throw new Error("WebAssembly loader was not found.");
-        }
-
-        loanCalculator = await globalThis.createLoanCalculator();
-        calculateButton.disabled = false;
-        enableScenarioPlanner(loanCalculator);
-    } catch (error) {
-        console.error("WebAssembly initialization failed:", error);
-        errorMessage.textContent =
-            "The calculator could not be loaded. Please refresh the page.";
-        calculateButton.disabled = true;
-    }
-}
-
-calculateButton.disabled = true;
-initializeCalculator();
-
-form.addEventListener("submit", event => {
-    event.preventDefault();
-
+function calculateLoan() {
     errorMessage.textContent = "";
+    document.getElementById("principal-error").textContent = "";
     results.hidden = true;
+    clearCalculatedOutput();
 
     if (!loanCalculator) {
         errorMessage.textContent = "Calculator is still loading. Please wait.";
@@ -48,7 +35,8 @@ form.addEventListener("submit", event => {
         principal <= 0 ||
         principal > 1_000_000_000
     ) {
-        errorMessage.textContent = "Enter a valid loan amount.";
+        document.getElementById("principal-error").textContent =
+            "Enter a valid loan amount.";
         return;
     }
 
@@ -70,8 +58,7 @@ form.addEventListener("submit", event => {
             annualRate,
             tenureMonths
         );
-        document.getElementById("monthly-emi").textContent =
-            formatINR(result.monthlyEmi);
+        animateEmi(result.monthlyEmi);
         document.getElementById("principal-result").textContent =
             formatINR(principal);
         document.getElementById("interest-result").textContent =
@@ -79,9 +66,44 @@ form.addEventListener("submit", event => {
         document.getElementById("repayment-result").textContent =
             formatINR(result.totalRepayment);
         results.hidden = false;
+        renderBreakdown(principal, result);
+        renderTenureComparison(loanCalculator, principal, annualRate, tenureYears);
+        renderWhatIf(loanCalculator, principal, annualRate);
+        showResultUpdate();
     } catch (error) {
         console.error("Loan calculation failed:", error);
         errorMessage.textContent =
             error.message || "Unable to calculate the loan. Check your inputs.";
     }
+}
+
+async function initializeCalculator() {
+    try {
+        if (typeof globalThis.createLoanCalculator !== "function") {
+            throw new Error("WebAssembly loader was not found.");
+        }
+
+        loanCalculator = await globalThis.createLoanCalculator();
+        enableScenarioPlanner(loanCalculator);
+        calculateLoan();
+    } catch (error) {
+        console.error("WebAssembly initialization failed:", error);
+        errorMessage.textContent =
+            "The calculator could not be loaded. Please refresh the page.";
+    }
+}
+
+initializeLoanControls({
+    calculateLoan,
+    onWhatIfChange: () => {
+        const principal = Number(document.getElementById("principal").value);
+        const annualRate = Number(document.getElementById("interest-rate").value);
+        if (loanCalculator &&
+            Number.isFinite(principal) && principal > 0 &&
+            Number.isFinite(annualRate) && annualRate >= 0 && annualRate <= 100) {
+            renderWhatIf(loanCalculator, principal, annualRate);
+        }
+    }
 });
+
+initializeCalculator();

@@ -49,6 +49,7 @@ jobs:
           test -f build-wasm/web/app.js
           test -f build-wasm/web/scenario_planner.js
           test -f build-wasm/web/scenario_view.js
+          test -f build-wasm/web/assets/brand/daily-finance-india-badge.png
           test -f build-wasm/web/loan_calculator.js
           test -f build-wasm/web/loan_calculator.wasm
           test -f build-wasm/worker/loan_worker.wasm

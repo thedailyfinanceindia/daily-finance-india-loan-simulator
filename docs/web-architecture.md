@@ -27,6 +27,8 @@ GitHub Pages
     index.html
     styles.css
     app.js
+    app_controls.js
+    loan_view.js
     scenario_planner.js
     scenario_view.js
     loan_calculator.js
@@ -36,6 +38,8 @@ GitHub Pages
 `index.html` loads `loan_calculator.js` before the ES modules. The loader
 creates the C++ module through the global `createLoanCalculator` function.
 `app.js` initializes the calculator and passes it to the scenario planner.
+It delegates loan-input and page-level event wiring to `app_controls.js`, and
+new-loan result rendering to `loan_view.js`.
 
 The generated files `loan_calculator.js` and `loan_calculator.wasm` are build
 artifacts. Source changes belong in `src/`, `include/`, or `web/`, not in
@@ -48,15 +52,61 @@ generated files. A normal WebAssembly build creates these artifacts in
 | Path | Responsibility |
 |---|---|
 | [`web/index.html`](../web/index.html) | Static page structure, form IDs, labels, scenario sections, live regions, and disclaimer. |
-| [`web/app.js`](../web/app.js) | Loads the browser Wasm module, validates new-loan inputs, invokes the engine, and renders new-loan totals. |
+| [`web/app.js`](../web/app.js) | Coordinates browser Wasm initialization, validates new-loan inputs, and invokes the engine. |
+| [`web/app_controls.js`](../web/app_controls.js) | Wires loan inputs, range controls, reset, snapshot sharing, term tooltips, and section navigation. |
+| [`web/loan_view.js`](../web/loan_view.js) | Renders new-loan results, tenure comparisons, what-if comparisons, and cost breakdowns. |
 | [`web/scenario_planner.js`](../web/scenario_planner.js) | Reads existing-loan snapshots and prepayment events, validates scenarios, invokes C++ projections, and coordinates result re-rendering. |
 | [`web/scenario_view.js`](../web/scenario_view.js) | Formats INR values and signed differences; creates projection cards and status/warning text. |
 | [`web/styles.css`](../web/styles.css) | Layout, responsive behavior, form, results, scenario cards, warning/error, and accessible visual styling. |
+| [`web/assets/brand/daily-finance-india-badge.png`](../web/assets/brand/daily-finance-india-badge.png) | Official, deployment-safe copy of the Daily Finance India logo. |
 | [`src/wasm/loan_wasm.cpp`](../src/wasm/loan_wasm.cpp) | Embind bridge from JavaScript to C++ for the browser module. |
 | [`src/loan/loan_calculator.cpp`](../src/loan/loan_calculator.cpp) | Reducing-balance EMI and new-loan totals. |
 | [`src/loan/amortization_simulator.cpp`](../src/loan/amortization_simulator.cpp) | Existing-loan projections, rate revisions, prepayments, and status calculation. |
 | [`include/dfi/loan/*.hpp`](../include/dfi/loan) | C++ public data structures and class interfaces. |
 | [`tests/browser/loan-calculator.browser.test.cjs`](../tests/browser/loan-calculator.browser.test.cjs) | End-to-end browser behavior using Playwright and the built website. |
+
+## 3.1 Brand and interface design system
+
+The official source logo remains at
+`images/Daily Finance India Modern Badge.png`. The browser deployment uses a
+copy at `web/assets/brand/daily-finance-india-badge.png`; the build and the
+GitHub Pages workflow copy `web/` into the published artifact, so this relative
+asset path is included without linking outside the deployment directory.
+
+The visual system uses CSS custom properties derived from the logo: deep navy
+(`#000D1E`, `#00152F`), financial green (`#01643C`, `#0A6B43`), pale green
+(`#EEF7F2`), and warm neutral surfaces. Green is prominent in primary actions,
+active states, the EMI result panel, and selected highlights. Navy anchors
+navigation, headings, and the principal portion of the repayment breakdown.
+The interface avoids unrelated accent colours. Typography uses the system
+sans-serif stack with tabular numerals for monetary values.
+
+The redesigned interface is organized around two separate decision journeys:
+
+- **Plan a loan**: immediately exposes EMI, principal, interest, repayment,
+  cost breakdown, and tenure trade-offs.
+- **Manage an existing loan**: separates the current-loan snapshot, rate
+  revision, and prepayment strategy into one borrower-analysis workflow.
+
+Reusable browser components include the what-if tenure comparison, principal
+and interest cost breakdown, contextual insight cards, prepayment savings
+meter, and the borrower checklist. These components use the engine result only;
+they do not recalculate repayment formulas in JavaScript.
+
+The compact introduction provides direct entry points instead of promotional
+hero metrics or implementation-details badges. Informational help is attached
+to the relevant financial terms and is keyboard and pointer accessible.
+
+The page presents two journeys: `New Loan` links to loan planning and tenure
+comparison, while `Existing Loan` links to rate revisions and prepayment
+planning. Shared component conventions cover header navigation, inputs and
+range controls, dark EMI result panels, breakdown bars, scenario cards,
+validation messages, tooltips, and disclaimers.
+
+Responsive layouts shift to one column below 900px and use smaller header,
+hero, and form spacing at 650px. At 460px the navigation retains section names
+and the wordmark condenses to the logo. Financial values wrap when necessary,
+and reduced-motion preferences disable smooth scrolling.
 
 ## 4. Browser startup and module lifecycle
 
@@ -66,10 +116,12 @@ Startup proceeds in this order:
 index.html
   -> loan_calculator.js
   -> app.js ES module
+  -> app_controls.js binds page interactions
   -> app.js initializeCalculator()
   -> global createLoanCalculator()
   -> await createLoanCalculator()
   -> enableScenarioPlanner(calculator)
+  -> loan_view.js renders calculation results
   -> enable calculate and scenario buttons
 ```
 
