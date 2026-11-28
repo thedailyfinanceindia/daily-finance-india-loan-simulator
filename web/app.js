@@ -202,3 +202,45 @@ form.addEventListener("submit", event => {
     event.preventDefault();
     calculateLoan();
 });
+
+document.querySelectorAll(".term-button").forEach(button => {
+    button.addEventListener("click", () => {
+        const expanded = button.getAttribute("aria-expanded") === "true";
+        document.querySelectorAll(".term-button").forEach(other => {
+            other.setAttribute("aria-expanded", "false");
+        });
+        button.setAttribute("aria-expanded", expanded ? "false" : "true");
+    });
+});
+
+document.addEventListener("click", event => {
+    if (!event.target.closest(".term-button")) {
+        document.querySelectorAll(".term-button").forEach(button => {
+            button.setAttribute("aria-expanded", "false");
+        });
+    }
+});
+
+const navLinks = Array.from(document.querySelectorAll(".site-nav a"));
+const journeySections = ["loan-calculator", "existing-loan"]
+    .map(id => document.getElementById(id))
+    .filter(Boolean);
+
+if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+        const visible = entries
+            .filter(entry => entry.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        navLinks.forEach(link => {
+            const active = link.getAttribute("href") === `#${visible.target.id}`;
+            link.classList.toggle("active", active);
+            if (active) {
+                link.setAttribute("aria-current", "location");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+        });
+    }, { rootMargin: "-20% 0px -65%", threshold: [0.15, 0.5] });
+    journeySections.forEach(section => observer.observe(section));
+}

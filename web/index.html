@@ -14,14 +14,12 @@
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="./" aria-label="Daily Finance India home">
-                <span class="brand-mark">DFI</span>
-                <span class="brand-copy">
-                    <strong>DAILY FINANCE INDIA</strong>
-                    <small>MONEY. RIGHTS. SYSTEMS. EXPLAINED.</small>
-                </span>
+                <img class="brand-logo" src="./assets/brand/daily-finance-india-badge.png"
+                     alt="Daily Finance India" width="64" height="64">
+                <span class="brand-wordmark" aria-hidden="true">DAILY FINANCE INDIA</span>
             </a>
             <nav class="site-nav" aria-label="Page sections">
-                <a href="#loan-calculator">Calculator</a>
+                <a href="#loan-calculator" class="active" aria-current="location">New Loan</a>
                 <a href="#existing-loan">Existing loan</a>
             </nav>
         </div>
@@ -31,8 +29,8 @@
         <section class="hero" aria-labelledby="page-heading">
             <div class="hero-copy">
                 <p class="eyebrow">LOAN COST, MADE CLEAR</p>
-                <h1 id="page-heading">Understand your loan before you commit.</h1>
-                <p>Calculate your EMI, see the true interest cost and compare repayment choices using one clear tool.</p>
+                <h1 id="page-heading">Make your loan decisions with clarity.</h1>
+                <p>Understand your EMI, total interest and repayment choices before you commit.</p>
                 <div class="trust-points" aria-label="Calculator features">
                     <span>Actual C++ calculations</span>
                     <span>Private &amp; in-browser</span>
@@ -108,15 +106,21 @@
 
                         <div class="cost-summary">
                             <div class="cost-row">
-                                <span>Principal <button class="term-button" type="button" aria-label="Principal means the amount borrowed">i</button></span>
+                                <span>Principal <button class="term-button" type="button"
+                                    aria-label="Explain principal" aria-expanded="false"
+                                    data-tooltip="Principal is the amount you borrow before interest.">i</button></span>
                                 <strong id="principal-result">—</strong>
                             </div>
                             <div class="cost-row">
-                                <span>Interest <button class="term-button" type="button" aria-label="Interest means the cost charged for borrowing">i</button></span>
+                                <span>Interest <button class="term-button" type="button"
+                                    aria-label="Explain interest" aria-expanded="false"
+                                    data-tooltip="Interest is the borrowing cost over the full loan term.">i</button></span>
                                 <strong id="interest-result">—</strong>
                             </div>
                             <div class="cost-row total">
-                                <span>Total repayment <button class="term-button" type="button" aria-label="Total repayment is principal plus interest">i</button></span>
+                                <span>Total repayment <button class="term-button" type="button"
+                                    aria-label="Explain total repayment" aria-expanded="false"
+                                    data-tooltip="Total repayment is principal plus total interest.">i</button></span>
                                 <strong id="repayment-result">—</strong>
                             </div>
                         </div>

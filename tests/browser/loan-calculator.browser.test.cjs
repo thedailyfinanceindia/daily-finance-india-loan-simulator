@@ -12,13 +12,20 @@ const mimeTypes = {
     ".html": "text/html",
     ".css": "text/css",
     ".js": "application/javascript",
-    ".wasm": "application/wasm"
+    ".wasm": "application/wasm",
+    ".png": "image/png"
 };
 
 async function main() {
     assert.ok(fs.existsSync(path.join(webRoot, "index.html")));
     assert.ok(fs.existsSync(path.join(webRoot, "loan_calculator.js")));
     assert.ok(fs.existsSync(path.join(webRoot, "loan_calculator.wasm")));
+    assert.ok(fs.existsSync(path.join(
+        webRoot,
+        "assets",
+        "brand",
+        "daily-finance-india-badge.png"
+    )));
 
     const server = http.createServer((request, response) => {
         const pathname = decodeURIComponent(
@@ -61,6 +68,15 @@ async function main() {
         page.on("pageerror", error => errors.push(error.message));
 
         await page.goto("http://127.0.0.1:4173/");
+        assert.equal(await page.locator(".brand-logo").getAttribute("src"),
+            "./assets/brand/daily-finance-india-badge.png");
+        assert.equal(await page.locator(".brand-logo").evaluate(
+            image => image.complete && image.naturalWidth > 0
+        ), true);
+        await page.locator(".term-button").first().click();
+        assert.equal(await page.locator(".term-button").first().getAttribute(
+            "aria-expanded"
+        ), "true");
 
         const button = page.locator("#calculate-button");
 
@@ -317,6 +333,16 @@ async function main() {
         assert.equal(mobileLayout.documentFits, true);
         assert.equal(mobileLayout.cardsStacked, true);
         assert.equal(mobileLayout.errorFits, true);
+        for (const width of [320, 360, 390, 430, 768, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            assert.equal(
+                await page.evaluate(() =>
+                    document.documentElement.scrollWidth <= window.innerWidth
+                ),
+                true,
+                `Horizontal overflow at ${width}px`
+            );
+        }
         assert.deepEqual(errors, []);
 
         console.log("PASS: Default EMI calculation");

@@ -52,11 +52,38 @@ generated files. A normal WebAssembly build creates these artifacts in
 | [`web/scenario_planner.js`](../web/scenario_planner.js) | Reads existing-loan snapshots and prepayment events, validates scenarios, invokes C++ projections, and coordinates result re-rendering. |
 | [`web/scenario_view.js`](../web/scenario_view.js) | Formats INR values and signed differences; creates projection cards and status/warning text. |
 | [`web/styles.css`](../web/styles.css) | Layout, responsive behavior, form, results, scenario cards, warning/error, and accessible visual styling. |
+| [`web/assets/brand/daily-finance-india-badge.png`](../web/assets/brand/daily-finance-india-badge.png) | Official, deployment-safe copy of the Daily Finance India logo. |
 | [`src/wasm/loan_wasm.cpp`](../src/wasm/loan_wasm.cpp) | Embind bridge from JavaScript to C++ for the browser module. |
 | [`src/loan/loan_calculator.cpp`](../src/loan/loan_calculator.cpp) | Reducing-balance EMI and new-loan totals. |
 | [`src/loan/amortization_simulator.cpp`](../src/loan/amortization_simulator.cpp) | Existing-loan projections, rate revisions, prepayments, and status calculation. |
 | [`include/dfi/loan/*.hpp`](../include/dfi/loan) | C++ public data structures and class interfaces. |
 | [`tests/browser/loan-calculator.browser.test.cjs`](../tests/browser/loan-calculator.browser.test.cjs) | End-to-end browser behavior using Playwright and the built website. |
+
+## 3.1 Brand and interface design system
+
+The official source logo remains at
+`images/Daily Finance India Modern Badge.png`. The browser deployment uses a
+copy at `web/assets/brand/daily-finance-india-badge.png`; the build and the
+GitHub Pages workflow copy `web/` into the published artifact, so this relative
+asset path is included without linking outside the deployment directory.
+
+The visual system uses the logo's deep navy, green, warm gold, and neutral
+palette as CSS custom properties. Navy establishes navigation and result
+contrast, green identifies primary interactive and success states, gold is
+reserved for interest-cost or warning context, and neutral surfaces preserve
+financial readability. Typography uses the system sans-serif stack with tabular
+numerals for monetary values.
+
+The page presents two journeys: `New Loan` links to loan planning and tenure
+comparison, while `Existing Loan` links to rate revisions and prepayment
+planning. Shared component conventions cover header navigation, inputs and
+range controls, dark EMI result panels, breakdown bars, scenario cards,
+validation messages, tooltips, and disclaimers.
+
+Responsive layouts shift to one column below 900px and use smaller header,
+hero, and form spacing at 650px. At 460px the navigation retains section names
+and the wordmark condenses to the logo. Financial values wrap when necessary,
+and reduced-motion preferences disable smooth scrolling.
 
 ## 4. Browser startup and module lifecycle
 
