@@ -168,6 +168,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "Cloudflare input parser tests failed."
 }
 
+Write-Host "Running chatbot message-quality tests..."
+& node tests\cloudflare\message_quality.test.cjs
+if ($LASTEXITCODE -ne 0) {
+    throw "Chatbot message-quality tests failed."
+}
+
 New-Item -ItemType Directory -Force build-wasm\worker | Out-Null
 Copy-Item build-wasm\worker\loan_worker.wasm cloudflare\worker\loan_worker.wasm -Force
 Write-Host "Bundling Worker for the local concurrency simulation..."

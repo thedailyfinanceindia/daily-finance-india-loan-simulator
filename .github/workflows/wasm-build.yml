@@ -64,6 +64,9 @@ jobs:
       - name: Run Cloudflare input parser tests
         run: node tests/cloudflare/input_parser.test.cjs
 
+      - name: Run chatbot message-quality tests
+        run: node tests/cloudflare/message_quality.test.cjs
+
       - name: Install Node test dependencies
         run: npm install --no-save esbuild playwright wrangler@4.161.0
 
