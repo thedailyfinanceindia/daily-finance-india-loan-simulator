@@ -24,12 +24,15 @@ export function initializeLoanControls({ calculateLoan, onWhatIfChange }) {
     }
 
     document.getElementById("reset-button").addEventListener("click", () => {
-        document.getElementById("principal").value = "5000000";
-        document.getElementById("principal-range").value = "5000000";
-        document.getElementById("interest-rate").value = "8.5";
-        document.getElementById("interest-range").value = "8.5";
-        document.getElementById("tenure").value = "20";
-        document.getElementById("tenure-range").value = "20";
+        for (const [numberId, rangeId] of [
+            ["principal", "principal-range"],
+            ["interest-rate", "interest-range"],
+            ["tenure", "tenure-range"]
+        ]) {
+            document.getElementById(numberId).value = "";
+            const rangeInput = document.getElementById(rangeId);
+            rangeInput.value = rangeInput.min;
+        }
         calculateLoan();
     });
 
@@ -86,27 +89,4 @@ export function initializeLoanControls({ calculateLoan, onWhatIfChange }) {
         }
     });
 
-    const navLinks = Array.from(document.querySelectorAll(".site-nav a"));
-    const journeySections = ["loan-calculator", "existing-loan"]
-        .map(id => document.getElementById(id))
-        .filter(Boolean);
-
-    if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver(entries => {
-            const visible = entries
-                .filter(entry => entry.isIntersecting)
-                .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-            if (!visible) return;
-            navLinks.forEach(link => {
-                const active = link.getAttribute("href") === `#${visible.target.id}`;
-                link.classList.toggle("active", active);
-                if (active) {
-                    link.setAttribute("aria-current", "location");
-                } else {
-                    link.removeAttribute("aria-current");
-                }
-            });
-        }, { rootMargin: "-20% 0px -65%", threshold: [0.15, 0.5] });
-        journeySections.forEach(section => observer.observe(section));
-    }
 }

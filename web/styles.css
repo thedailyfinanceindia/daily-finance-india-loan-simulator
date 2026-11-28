@@ -36,68 +36,47 @@ button { cursor: pointer; }
 .site-header {
     position: relative;
     z-index: 20;
-    background: var(--navy-950);
-    border-bottom: 1px solid rgba(255,255,255,.08);
-    color: white;
+    background: white;
+    border-bottom: 1px solid var(--line);
 }
 .header-inner {
     width: min(1120px, calc(100% - 48px));
-    min-height: 72px;
+    min-height: 64px;
     margin: 0 auto;
     display: flex;
     align-items: center;
-    justify-content: space-between;
 }
 .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    color: white;
+    gap: 9px;
+    color: var(--navy-950);
     text-decoration: none;
 }
 .brand-logo {
-    width: 48px;
-    height: 48px;
+    width: 42px;
+    height: 42px;
     object-fit: contain;
-    flex: 0 0 48px;
+    flex: 0 0 42px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--green-600);
 }
 .brand-wordmark {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 850;
     letter-spacing: .08em;
 }
-.site-nav { display: flex; align-items: stretch; height: 72px; gap: 28px; }
-.site-nav a {
-    display: flex;
-    align-items: center;
-    position: relative;
-    color: #d7e2ec;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-}
-.site-nav a:hover, .site-nav a.active { color: white; }
-.site-nav a.active::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    background: var(--green-600);
-}
-
 .intro {
-    background: #fbfaf7;
+    background: #f3f8f4;
     color: var(--navy-950);
     border-bottom: 1px solid var(--line);
 }
 .intro-inner {
     width: min(1120px, calc(100% - 48px));
     margin: 0 auto;
-    padding: 36px 0 40px;
+    padding: 24px 0 26px;
 }
-.intro-copy { max-width: 760px; }
+.intro-copy { max-width: 640px; }
 .eyebrow, .section-kicker {
     margin: 0 0 8px;
     color: var(--green-600);
@@ -107,56 +86,30 @@ button { cursor: pointer; }
 }
 .intro .eyebrow { color: var(--green-700); }
 .intro h1 {
-    max-width: 720px;
+    max-width: 660px;
     margin: 0;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: clamp(34px, 4.2vw, 48px);
+    font-size: clamp(32px, 4vw, 44px);
     line-height: 1.08;
-    letter-spacing: -.025em;
+    letter-spacing: -.04em;
 }
 .intro-lede {
-    max-width: 650px;
-    margin: 14px 0 24px;
+    max-width: 580px;
+    margin: 9px 0 16px;
     color: var(--muted);
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: 15px;
+    line-height: 1.45;
 }
-.journey-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+.existing-loan-link {
+    margin: 0;
+    color: var(--green-700);
+    font-size: 13px;
+    font-weight: 750;
 }
-.journey-card {
-    min-width: 0;
-    min-height: 104px;
-    display: grid;
-    grid-template-columns: 44px minmax(0,1fr) 24px;
-    align-items: center;
-    gap: 14px;
-    padding: 18px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: white;
-    color: var(--navy-950);
-    text-decoration: none;
+.existing-loan-link a {
+    color: inherit;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
-.journey-card-primary { background: var(--green-100); border-color: #a8c8b4; }
-.journey-card:hover { border-color: var(--green-600); transform: translateY(-1px); }
-.journey-icon {
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border: 1px solid #a8c8b4;
-    background: var(--green-700);
-    color: white;
-    border-radius: 50%;
-    font-size: 20px;
-    font-weight: 800;
-}
-.journey-card strong { display: block; margin-bottom: 5px; font-size: 15px; }
-.journey-card small { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }
-.journey-arrow { font-size: 20px; text-align: right; }
 
 .page-shell {
     width: min(1120px, calc(100% - 48px));
@@ -721,18 +674,29 @@ button:disabled { opacity: .55; cursor: wait; }
 }
 @media (max-width: 650px) {
     .header-inner, .intro-inner, .page-shell { width: calc(100% - 32px); }
-    .header-inner { min-height: 64px; }
-    .brand-logo { width: 42px; height: 42px; flex-basis: 42px; }
+    .header-inner { min-height: 58px; }
+    .brand-logo { width: 36px; height: 36px; flex-basis: 36px; }
     .brand-wordmark { font-size: 11px; }
-    .site-nav { height: 64px; gap: 14px; }
-    .site-nav a { font-size: 12px; }
-    .intro-inner { padding: 28px 0 32px; }
-    .intro h1 { font-size: 36px; }
-    .intro-lede { font-size: 15px; }
-    .journey-grid { grid-template-columns: 1fr; }
-    .journey-card { min-height: 96px; }
-    .page-shell { margin-top: 16px; }
-    .calculator-panel, .comparison-panel, .scenario-planner { padding: 20px; }
+    .intro-inner { padding: 12px 0 14px; }
+    .intro .eyebrow { display: none; }
+    .intro h1 { max-width: none; font-size: 26px; }
+    .intro-lede { margin: 6px 0 8px; font-size: 13px; line-height: 1.35; }
+    .existing-loan-link { font-size: 12px; }
+    .page-shell { margin-top: 8px; gap: 14px; }
+    .comparison-panel, .scenario-planner { padding: 20px; }
+    .calculator-panel { padding: 12px; }
+    .panel-heading { margin-bottom: 10px; gap: 8px; }
+    .panel-heading h2 { font-size: 20px; }
+    .sample-note { max-width: none; }
+    .calculator-layout { gap: 10px; }
+    .field { margin-bottom: 6px; }
+    input { height: 42px; }
+    .range-input { height: 16px; margin-top: 4px; }
+    .field-help { margin-top: 2px; font-size: 11px; line-height: 1.3; }
+    .estimate-note { font-size: 11px; }
+    .results { padding: 16px; }
+    .emi-context { margin-bottom: 12px; }
+    .results .result-limit { font-size: 10px; line-height: 1.4; }
     .scenario-input-grid { grid-template-columns: 1fr; }
     .scenario-results { grid-template-columns: 1fr; }
     .existing-workflow { grid-template-columns: 1fr; }
@@ -744,12 +708,9 @@ button:disabled { opacity: .55; cursor: wait; }
 }
 @media (max-width: 460px) {
     .header-inner, .intro-inner, .page-shell { width: calc(100% - 24px); }
-    .brand-wordmark { display: none; }
-    .site-nav a:first-child { display: none; }
-    .intro h1 { font-size: 32px; }
-    .journey-card { grid-template-columns: 40px minmax(0,1fr) 18px; padding: 14px; }
-    .journey-icon { width: 40px; height: 40px; }
-    .calculator-panel, .comparison-panel, .scenario-planner { padding: 16px; }
+    .intro h1 { font-size: 25px; }
+    .calculator-panel { padding: 12px; }
+    .comparison-panel, .scenario-planner { padding: 16px; }
     .panel-heading h2, .breakdown-card h2, .insight-card h2, .existing-heading h2 { font-size: 20px; }
     .emi-value { white-space: normal; overflow-wrap: anywhere; }
     .subsection-heading { align-items: stretch; flex-direction: column; }

@@ -53,7 +53,7 @@ generated files. A normal WebAssembly build creates these artifacts in
 |---|---|
 | [`web/index.html`](../web/index.html) | Static page structure, form IDs, labels, scenario sections, live regions, and disclaimer. |
 | [`web/app.js`](../web/app.js) | Coordinates browser Wasm initialization, validates new-loan inputs, and invokes the engine. |
-| [`web/app_controls.js`](../web/app_controls.js) | Wires loan inputs, range controls, reset, snapshot sharing, term tooltips, and section navigation. |
+| [`web/app_controls.js`](../web/app_controls.js) | Wires loan inputs, range controls, reset, snapshot sharing, and term tooltips. |
 | [`web/loan_view.js`](../web/loan_view.js) | Renders new-loan results, tenure comparisons, what-if comparisons, and cost breakdowns. |
 | [`web/scenario_planner.js`](../web/scenario_planner.js) | Reads existing-loan snapshots and prepayment events, validates scenarios, invokes C++ projections, and coordinates result re-rendering. |
 | [`web/scenario_view.js`](../web/scenario_view.js) | Formats INR values and signed differences; creates projection cards and status/warning text. |
@@ -93,20 +93,17 @@ and interest cost breakdown, contextual insight cards, prepayment savings
 meter, and the borrower checklist. These components use the engine result only;
 they do not recalculate repayment formulas in JavaScript.
 
-The compact introduction provides direct entry points instead of promotional
-hero metrics or implementation-details badges. Informational help is attached
-to the relevant financial terms and is keyboard and pointer accessible.
+The compact introduction leads with the new-loan EMI calculator and provides
+a secondary link to existing-loan analysis. The brand-only header avoids a
+duplicate or partially hidden mobile navigation. Informational help is
+attached to relevant financial terms and is keyboard and pointer accessible.
+Shared components include range controls, EMI results, breakdown bars,
+scenario cards, validation messages, tooltips, and disclaimers.
 
-The page presents two journeys: `New Loan` links to loan planning and tenure
-comparison, while `Existing Loan` links to rate revisions and prepayment
-planning. Shared component conventions cover header navigation, inputs and
-range controls, dark EMI result panels, breakdown bars, scenario cards,
-validation messages, tooltips, and disclaimers.
-
-Responsive layouts shift to one column below 900px and use smaller header,
-hero, and form spacing at 650px. At 460px the navigation retains section names
-and the wordmark condenses to the logo. Financial values wrap when necessary,
-and reduced-motion preferences disable smooth scrolling.
+Responsive layouts shift to one column below 900px and use a compact header,
+intro, and form spacing at 650px. On narrow screens, compact fields keep the
+EMI result directly after the three inputs. Financial values wrap when
+necessary, and reduced-motion preferences disable smooth scrolling.
 
 ## 4. Browser startup and module lifecycle
 
@@ -121,14 +118,15 @@ index.html
   -> global createLoanCalculator()
   -> await createLoanCalculator()
   -> enableScenarioPlanner(calculator)
-  -> loan_view.js renders calculation results
-  -> enable calculate and scenario buttons
+  -> enable scenario buttons
+  -> user enters all three new-loan values
+  -> app.js calculates and loan_view.js renders results
 ```
 
-While Wasm initialization is incomplete, the new-loan submit button is
-disabled. Submitting the form before initialization is also guarded in
-`app.js`. Scenario buttons are disabled until `initializeScenarioPlanner`
-receives the initialized calculator.
+The new-loan fields start empty, and no EMI is shown until all three contain
+values. If the user enters values before Wasm initialization completes,
+`app.js` recalculates once the module is ready. Scenario buttons are disabled
+until `initializeScenarioPlanner` receives the initialized calculator.
 
 If the loader is unavailable or module initialization fails:
 
@@ -155,6 +153,9 @@ Browser-side validation requires:
 - tenure a whole number in `[1, 50]` years.
 
 The tenure is converted from years to months before crossing the Wasm bridge.
+All three input fields must be populated before calculation; until then the
+result region stays hidden. On mobile, the result follows the input fields in
+the compact single-column layout.
 The browser calls:
 
 ```javascript

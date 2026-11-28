@@ -73,10 +73,8 @@ async function main() {
         assert.equal(await page.locator(".brand-logo").evaluate(
             image => image.complete && image.naturalWidth > 0
         ), true);
-        await page.locator(".term-button").first().click();
-        assert.equal(await page.locator(".term-button").first().getAttribute(
-            "aria-expanded"
-        ), "true");
+        assert.equal(await page.locator("#results").isVisible(), false);
+        assert.equal(await page.locator("#principal").inputValue(), "");
 
         await page.waitForFunction(() => {
             const rateButton = document.querySelector("#simulate-rate-button");
@@ -86,6 +84,17 @@ async function main() {
             return rateButton && !rateButton.disabled &&
                 prepaymentButton && !prepaymentButton.disabled;
         }, null, { timeout: 15000 });
+
+        await page.locator("#principal").fill("5000000");
+        assert.equal(await page.locator("#results").isVisible(), false);
+        await page.locator("#interest-rate").fill("8.5");
+        assert.equal(await page.locator("#results").isVisible(), false);
+        await page.locator("#tenure").fill("20");
+        await page.locator("#results").waitFor({ state: "visible" });
+        await page.locator(".term-button").first().click();
+        assert.equal(await page.locator(".term-button").first().getAttribute(
+            "aria-expanded"
+        ), "true");
 
         await page.locator("#outstanding-balance").fill("1000000");
         await page.locator("#current-interest-rate").fill("10");

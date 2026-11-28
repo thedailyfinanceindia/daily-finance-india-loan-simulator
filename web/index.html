@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Understand loan EMI, interest cost and repayment choices with Daily Finance India.">
+    <meta name="description" content="Check your loan EMI, total interest and payoff options with Daily Finance India.">
     <title>Loan Simulator | Daily Finance India</title>
     <link rel="stylesheet" href="./styles.css">
     <script src="./loan_calculator.js"></script>
@@ -17,10 +17,6 @@
                      alt="Daily Finance India" width="64" height="64">
                 <span class="brand-wordmark">DAILY FINANCE INDIA</span>
             </a>
-            <nav class="site-nav" aria-label="Loan journeys">
-                <a href="#loan-calculator" class="active" aria-current="location">Plan a loan</a>
-                <a href="#existing-loan">Analyse an existing loan</a>
-            </nav>
         </div>
     </header>
 
@@ -28,29 +24,15 @@
         <section class="intro" aria-labelledby="page-heading">
             <div class="intro-inner">
                 <div class="intro-copy">
-                    <p class="eyebrow">MAKE INFORMED BORROWING DECISIONS</p>
-                    <h1 id="page-heading">Before you borrow, understand what you will repay.</h1>
-                    <p class="intro-lede">Calculate your EMI. Understand the interest cost. Explore ways to reduce your repayment burden.</p>
+                    <p class="eyebrow">LOAN MATH, MADE LESS STRESSFUL</p>
+                    <h1 id="page-heading">Know your EMI before you say yes.</h1>
+                    <p class="intro-lede">Monthly EMI, total interest and payoff options—before you commit.</p>
                 </div>
 
-                <div class="journey-grid" aria-label="Choose a loan journey">
-                    <a class="journey-card journey-card-primary" href="#loan-calculator">
-                        <span class="journey-icon" aria-hidden="true">₹</span>
-                        <span>
-                            <strong>Planning a new loan</strong>
-                            <small>Calculate your monthly EMI, total interest and overall repayment before taking a loan.</small>
-                        </span>
-                        <span class="journey-arrow" aria-hidden="true">→</span>
-                    </a>
-                    <a class="journey-card" href="#existing-loan">
-                        <span class="journey-icon" aria-hidden="true">↗</span>
-                        <span>
-                            <strong>Analysing an existing loan</strong>
-                            <small>Explore interest-rate changes and estimate the impact of additional repayments.</small>
-                        </span>
-                        <span class="journey-arrow" aria-hidden="true">→</span>
-                    </a>
-                </div>
+                <p class="existing-loan-link">
+                    Already have a loan?
+                    <a href="#existing-loan">Explore your options</a>
+                </p>
             </div>
         </section>
 
@@ -60,9 +42,9 @@
                     <div>
                         <p class="section-kicker">NEW LOAN</p>
                         <h2 id="calculator-heading">Plan a new loan</h2>
-                        <p class="sample-note">Sample values are shown for demonstration; replace them with your own loan terms.</p>
+                        <p class="sample-note">Enter all 3 fields to see your EMI.</p>
                     </div>
-                    <button id="reset-button" class="text-button" type="button">Reset inputs</button>
+                    <button id="reset-button" class="text-button" type="button">Clear inputs</button>
                 </div>
 
                 <div class="calculator-layout">
@@ -70,30 +52,30 @@
                         <div class="field">
                             <div class="label-row">
                                 <label for="principal">Loan amount</label>
-                                <span>Indian rupees</span>
+                                <span>₹</span>
                             </div>
                             <input id="principal" type="number" inputmode="decimal"
-                                   min="1" max="1000000000" value="5000000"
+                                   min="1" max="1000000000" placeholder="e.g. 5000000"
                                    step="10000" required
                                    aria-describedby="principal-help principal-error">
                             <input id="principal-range" class="range-input" type="range"
-                                   min="100000" max="1000000000" value="5000000" step="10000"
+                                   min="100000" max="1000000000" value="100000" step="10000"
                                    aria-label="Adjust loan amount">
-                            <p id="principal-help" class="field-help">Amount you intend to borrow</p>
+                            <p id="principal-help" class="field-help">Amount you plan to borrow</p>
                         </div>
 
                         <div class="field">
                             <div class="label-row">
                                 <label for="interest-rate">Annual interest rate</label>
-                                <span>Percent per year</span>
+                                <span>% per year</span>
                             </div>
                             <input id="interest-rate" type="number" inputmode="decimal"
-                                   min="0" max="100" value="8.5" step="0.05" required
+                                   min="0" max="100" placeholder="e.g. 8.5" step="0.05" required
                                    aria-describedby="interest-help">
                             <input id="interest-range" class="range-input" type="range"
-                                   min="0" max="100" value="8.5" step="0.05"
+                                   min="0" max="100" value="0" step="0.05"
                                    aria-label="Adjust annual interest rate">
-                            <p id="interest-help" class="field-help">The annual rate quoted by the lender</p>
+                            <p id="interest-help" class="field-help">The annual rate your lender quoted</p>
                         </div>
 
                         <div class="field">
@@ -102,17 +84,16 @@
                                 <span>Years</span>
                             </div>
                             <input id="tenure" type="number" inputmode="numeric"
-                                   min="1" max="50" value="20" step="1" required
+                                   min="1" max="50" placeholder="e.g. 20" step="1" required
                                    aria-describedby="tenure-help">
                             <input id="tenure-range" class="range-input" type="range"
-                                   min="1" max="50" value="20" step="1"
+                                   min="1" max="50" value="1" step="1"
                                    aria-label="Adjust loan tenure">
-                            <p id="tenure-help" class="field-help">A longer repayment period generally reduces your monthly EMI but increases the total interest payable.</p>
+                            <p id="tenure-help" class="field-help">Longer loan = lower EMI, more interest.</p>
                         </div>
 
                         <p id="principal-error" class="error" role="alert"></p>
                         <p id="error-message" class="error" role="alert"></p>
-                        <p class="estimate-note">Results update automatically as you change the inputs.</p>
                     </form>
 
                     <div id="results" class="results" aria-live="polite" hidden>

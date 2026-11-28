@@ -14,12 +14,21 @@ const errorMessage = document.getElementById("error-message");
 const results = document.getElementById("results");
 const enableScenarioPlanner = initializeScenarioPlanner();
 let loanCalculator = null;
+let loanInputsEdited = false;
 
 function calculateLoan() {
+    loanInputsEdited = true;
     errorMessage.textContent = "";
     document.getElementById("principal-error").textContent = "";
     results.hidden = true;
     clearCalculatedOutput();
+
+    const loanInputIds = ["principal", "interest-rate", "tenure"];
+    if (loanInputIds.some(id =>
+        document.getElementById(id).value.trim() === ""
+    )) {
+        return;
+    }
 
     if (!loanCalculator) {
         errorMessage.textContent = "Calculator is still loading. Please wait.";
@@ -85,7 +94,7 @@ async function initializeCalculator() {
 
         loanCalculator = await globalThis.createLoanCalculator();
         enableScenarioPlanner(loanCalculator);
-        calculateLoan();
+        if (loanInputsEdited) calculateLoan();
     } catch (error) {
         console.error("WebAssembly initialization failed:", error);
         errorMessage.textContent =
