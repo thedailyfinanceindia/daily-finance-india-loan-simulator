@@ -78,16 +78,12 @@ async function main() {
             "aria-expanded"
         ), "true");
 
-        const button = page.locator("#calculate-button");
-
         await page.waitForFunction(() => {
-            const button = document.querySelector("#calculate-button");
             const rateButton = document.querySelector("#simulate-rate-button");
             const prepaymentButton = document.querySelector(
                 "#simulate-prepayment-button"
             );
-            return button && !button.disabled &&
-                rateButton && !rateButton.disabled &&
+            return rateButton && !rateButton.disabled &&
                 prepaymentButton && !prepaymentButton.disabled;
         }, null, { timeout: 15000 });
 
@@ -201,6 +197,11 @@ async function main() {
         );
         assert.match(reduceTenureResults, /₹2,16,317\.95/);
         assert.match(reduceEmiResults, /₹2,45,001\.35/);
+        assert.equal(await page.locator("#prepayment-savings").isVisible(), true);
+        assert.match(
+            await page.locator("#savings-value").innerText(),
+            /₹/
+        );
         await prepaymentRows.nth(1).locator(".remove-prepayment-button").click();
         assert.equal(await prepaymentRows.count(), 1);
 
@@ -234,33 +235,51 @@ async function main() {
         );
         await page.locator("#revised-interest-rate").fill("9.5");
 
-        await button.click();
         await page.locator("#results").waitFor({ state: "visible" });
 
         const emi = await page.locator("#monthly-emi").innerText();
 
         assert.match(emi, /43,391/, `Unexpected EMI: ${emi}`);
+        assert.equal(await page.locator("#calculate-button").count(), 0);
+        await page.locator("#principal-range").evaluate(range => {
+            range.value = "6000000";
+            range.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        assert.equal(await page.locator("#principal").inputValue(), "6000000");
+        assert.notEqual(
+            await page.locator("#monthly-emi").innerText(),
+            emi
+        );
 
         await page.locator("#interest-rate").fill("0");
-        await button.click();
+        await page.locator("#interest-rate").evaluate(input => {
+            input.value = "0";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
 
         const zeroRateEmi = await page.locator("#monthly-emi").innerText();
 
-        assert.match(zeroRateEmi, /20,833/);
+        assert.match(zeroRateEmi, /25,000/);
 
         const existingBaselineBeforeNewLoan =
             await page.locator("#rate-results .scenario-card").first().innerText();
+        await page.locator("#interest-rate").fill("8.5");
         await page.locator("#principal").fill("6000000");
-        await button.click();
         const independentEmi = await page.locator("#monthly-emi").innerText();
         assert.notEqual(independentEmi, zeroRateEmi);
+        assert.equal(await page.locator("#what-if-results .what-if-card").count(), 2);
+        await page.locator("#what-if-tenure-a").selectOption("15");
+        await page.locator("#what-if-tenure-b").selectOption("25");
+        assert.equal(await page.locator("#what-if-results .what-if-card").count(), 2);
+        assert.equal(await page.locator("#share-snapshot-button").count(), 1);
+        await page.locator(".bank-checklist input").first().check();
+        assert.equal(await page.locator(".bank-checklist input").first().isChecked(), true);
         assert.equal(
             await page.locator("#rate-results .scenario-card").first().innerText(),
             existingBaselineBeforeNewLoan
         );
 
         await page.locator("#interest-rate").fill("101");
-        await button.click();
 
         const error = await page.locator("#error-message").innerText();
 

@@ -319,6 +319,36 @@ function renderRateRevision(loanCalculator, rateResults) {
     }
 }
 
+function renderSavingsMeter(simulation) {
+    const meter = document.getElementById("prepayment-savings");
+    const value = document.getElementById("savings-value");
+    const detail = document.getElementById("savings-detail");
+    const fill = document.getElementById("savings-bar-fill");
+    const savings = Math.max(
+        0,
+        simulation.reduceTenureInterestSaved ??
+        simulation.reduceEmiInterestSaved ??
+        0
+    );
+    const installmentsSaved = simulation.reduceTenureInstallmentsSaved ?? 0;
+
+    meter.hidden = false;
+    value.textContent = formatINR(savings);
+    detail.textContent =
+        installmentsSaved > 0
+            ? `Estimated interest saving with about ${installmentsSaved} fewer months`
+            : "Estimated interest saving for the displayed repayment plan";
+
+    const baselineInterest = simulation.baseline.totalInterest;
+    const percentage = baselineInterest > 0
+        ? Math.min(100, savings / baselineInterest * 100)
+        : 0;
+    fill.style.width = "0%";
+    requestAnimationFrame(() => {
+        fill.style.width = `${percentage}%`;
+    });
+}
+
 function renderPrepayments(loanCalculator, prepaymentEvents, results) {
     const prepaymentError = document.getElementById("prepayment-error");
     prepaymentError.textContent = "";
@@ -374,6 +404,7 @@ function renderPrepayments(loanCalculator, prepaymentEvents, results) {
             )
         );
         results.hidden = false;
+        renderSavingsMeter(simulation);
     } catch (error) {
         prepaymentError.textContent =
             error.message || "Unable to run the prepayment scenario.";
