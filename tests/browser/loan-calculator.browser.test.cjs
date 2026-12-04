@@ -222,6 +222,82 @@ async function main() {
         );
         await page.locator("#prepayment-tenure").fill("240");
 
+        const firstPrepayment = prepaymentRows.first();
+        await firstPrepayment.locator(".prepayment-installment").fill("12");
+
+        for (const amount of ["0", "-1", ""]) {
+            await firstPrepayment.locator(".prepayment-amount").fill(amount);
+            await page.locator("#simulate-prepayment-button").click();
+            assert.match(
+                await page.locator("#prepayment-error").innerText(),
+                /prepayment amount must be positive/i
+            );
+        }
+
+        await firstPrepayment.locator(".prepayment-amount").fill("100000");
+        await firstPrepayment.locator(".prepayment-installment").fill("241");
+        await page.locator("#simulate-prepayment-button").click();
+        assert.match(
+            await page.locator("#prepayment-error").innerText(),
+            /within the remaining term/
+        );
+
+        await firstPrepayment.locator(".prepayment-installment").fill("12");
+        await firstPrepayment.locator(".prepayment-amount").fill("1000001");
+        await page.locator("#simulate-prepayment-button").click();
+        assert.match(
+            await page.locator("#prepayment-error").innerText(),
+            /Each prepayment amount cannot exceed the outstanding balance/
+        );
+
+        await firstPrepayment.locator(".prepayment-amount").fill("600000");
+        await page.locator("#add-prepayment-button").click();
+        assert.equal(await prepaymentRows.count(), 2);
+        await prepaymentRows.nth(1).locator(".prepayment-installment").fill("24");
+        await prepaymentRows.nth(1).locator(".prepayment-amount").fill("500000");
+        await page.locator("#simulate-prepayment-button").click();
+        assert.match(
+            await page.locator("#prepayment-error").innerText(),
+            /Total prepayments cannot exceed the outstanding balance/
+        );
+
+        await firstPrepayment.locator(".prepayment-amount").fill("500000");
+        await prepaymentRows.nth(1).locator(".prepayment-amount").fill("500000");
+        await page.locator("#simulate-prepayment-button").click();
+        await page.locator("#prepayment-results .scenario-card").first().waitFor({
+            state: "visible"
+        });
+
+        await firstPrepayment.locator(".prepayment-amount").fill("100000");
+        await prepaymentRows.nth(1).locator(".prepayment-installment").fill("12");
+        await prepaymentRows.nth(1).locator(".prepayment-amount").fill("50000");
+        await page.locator("#simulate-prepayment-button").click();
+        assert.equal(
+            await page.locator("#prepayment-results .scenario-card").count(),
+            3
+        );
+
+        await prepaymentRows.nth(1).locator(".remove-prepayment-button").click();
+        assert.equal(await prepaymentRows.count(), 1);
+        await firstPrepayment.locator(".prepayment-amount").fill("100000");
+        await page.locator("#simulate-prepayment-button").click();
+        assert.equal(
+            await page.locator("#prepayment-results .scenario-card").count(),
+            3
+        );
+
+        await page.locator("#prepayment-outstanding-balance").fill("1000000000");
+        await page.locator("#prepayment-interest-rate").fill("0");
+        await page.locator("#prepayment-emi").fill("1");
+        await page.locator("#prepayment-tenure").fill("1");
+        await firstPrepayment.locator(".prepayment-installment").fill("1");
+        await firstPrepayment.locator(".prepayment-amount").fill("1000000000");
+        await page.locator("#simulate-prepayment-button").click();
+        assert.equal(
+            await page.locator("#prepayment-results .scenario-card").count(),
+            3
+        );
+
         await page.locator("#current-interest-rate").fill("");
         await page.locator("#simulate-rate-button").click();
         assert.match(

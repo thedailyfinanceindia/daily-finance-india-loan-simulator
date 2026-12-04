@@ -343,6 +343,15 @@ int main()
     );
     check(
         throwsInvalidArgument([] {
+            LoanAmortizationSimulator::simulatePrepayments(
+                {100000.0L, 10.0L, 2000.0L, 12},
+                {{1, -1.0L}}
+            );
+        }),
+        "Reject negative prepayment amounts"
+    );
+    check(
+        throwsInvalidArgument([] {
             LoanAmortizationSimulator::simulateRateRevision(
                 {100000.0L, 10.0L, 0.0L, 12},
                 12.0L

@@ -450,6 +450,144 @@ async function verifyExistingLoanFlows(context) {
     );
 }
 
+async function verifyPrepaymentValidation(context) {
+    const { worker, secret, baseTimestamp, env } = context;
+    const senderId = "test-sender-11";
+    const originalSetTimeout = globalThis.setTimeout;
+
+    globalThis.setTimeout = callback => {
+        callback();
+        return 0;
+    };
+
+    try {
+        async function send(messageId, text, offset) {
+            const response = await worker.fetch(
+                await signedRequest(
+                    senderId,
+                    messageId,
+                    text,
+                    secret,
+                    baseTimestamp + offset
+                ),
+                env
+            );
+            assert.equal(response.status, 200);
+        }
+
+        async function startPlan(prefix, offset, snapshot = {}) {
+            const {
+                outstanding = "1000000",
+                rate = "10",
+                emi = "21247.044711268275",
+                tenure = "60"
+            } = snapshot;
+
+            for (const [index, text] of [
+                "RESET",
+                "2",
+                "3",
+                outstanding,
+                rate,
+                emi,
+                tenure
+            ].entries()) {
+                await send(`${prefix}-${index}`, text, offset + index);
+            }
+            assert.equal(
+                env.DB.conversations.get(senderId).state,
+                "WAITING_FOR_PREPAYMENT_EVENT"
+            );
+        }
+
+        await startPlan("validation-valid", 1_100);
+        await send("validation-valid-one", "100000, 12", 1_108);
+        assert.equal(
+            JSON.parse(env.DB.conversations.get(senderId).state_data)
+                .prepayments.length,
+            1,
+            "A valid individual prepayment is retained."
+        );
+        await send("validation-valid-two", "50000, 12", 1_109);
+        assert.equal(
+            JSON.parse(env.DB.conversations.get(senderId).state_data)
+                .prepayments.length,
+            2,
+            "Multiple prepayments in the same installment are retained."
+        );
+        await send("validation-valid-done", "DONE", 1_110);
+        assert.match(
+            env.DB.outbound.get("validation-valid-done").message_text,
+            /Multiple Prepayment Comparison/
+        );
+
+        await startPlan("validation-equal", 1_120);
+        await send("validation-equal-event", "1000000, 12", 1_128);
+        assert.match(
+            env.DB.outbound.get("validation-equal-event").message_text,
+            /Prepayment added/
+        );
+        await send("validation-equal-done", "DONE", 1_129);
+        assert.match(
+            env.DB.outbound.get("validation-equal-done").message_text,
+            /Multiple Prepayment Comparison/
+        );
+
+        await startPlan("validation-total", 1_140);
+        await send("validation-total-first", "600000, 12", 1_148);
+        await send("validation-total-over", "500000, 24", 1_149);
+        assert.match(
+            env.DB.outbound.get("validation-total-over").message_text,
+            /total of all entries cannot exceed the outstanding balance/i
+        );
+        assert.deepEqual(
+            JSON.parse(env.DB.conversations.get(senderId).state_data)
+                .prepayments,
+            [{ installmentNumber: 12, amount: 600000 }],
+            "An over-total event must not be retained."
+        );
+
+        await startPlan("validation-individual", 1_160);
+        await send("validation-individual-over", "1000001, 12", 1_168);
+        assert.match(
+            env.DB.outbound.get("validation-individual-over").message_text,
+            /Each prepayment cannot exceed the outstanding balance/
+        );
+
+        for (const [index, [suffix, text]] of [
+            ["installment", "100000, 61"],
+            ["zero", "0, 12"],
+            ["negative", "-1, 12"],
+            ["numeric", "not-a-number, 12"]
+        ].entries()) {
+            await send(`validation-${suffix}`, text, 1_170 + index);
+            assert.match(
+                env.DB.outbound.get(`validation-${suffix}`).message_text,
+                /Check the Prepayment/
+            );
+        }
+
+        await startPlan("validation-maximum", 1_200, {
+            outstanding: "100 crore",
+            rate: "0",
+            emi: "1",
+            tenure: "1"
+        });
+        await send("validation-maximum-event", "100 crore, 1", 1_208);
+        assert.match(
+            env.DB.outbound.get("validation-maximum-event").message_text,
+            /Prepayment added/
+        );
+        await send("validation-maximum-done", "DONE", 1_209);
+        assert.match(
+            env.DB.outbound.get("validation-maximum-done").message_text,
+            /Multiple Prepayment Comparison/
+        );
+    } finally {
+        globalThis.setTimeout = originalSetTimeout;
+    }
+}
+
 async function verifyLeaseFencing(context) {
     const {
         worker, senderIds, secret, baseTimestamp, env, sentMessages,
@@ -1069,6 +1207,7 @@ async function main() {
     try {
         await verifyConcurrentDeliveryAndOrdering(context);
         await verifyExistingLoanFlows(context);
+        await verifyPrepaymentValidation(context);
         await verifyLeaseFencing(context);
         await verifyTerminalDeliveryFailures(context);
         await verifyPendingReplyRecovery(context);

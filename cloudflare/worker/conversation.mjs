@@ -591,8 +591,11 @@ export function buildMessageOutcome(text, conversation) {
         }
         const prepayments = [...(data.prepayments || []), event];
         const total = prepayments.reduce((sum, item) => sum + item.amount, 0);
-        if (event.amount > data.outstanding || total > data.outstanding) {
-            return { reply: "Prepayment Total Too High\n\nThe entries cannot exceed the outstanding balance. Enter a smaller amount or reply DONE." };
+        if (event.amount > data.outstanding) {
+            return { reply: "Prepayment Amount Too High\n\nEach prepayment cannot exceed the outstanding balance. Enter a smaller amount or reply DONE." };
+        }
+        if (total > data.outstanding) {
+            return { reply: "Prepayment Total Too High\n\nThe total of all entries cannot exceed the outstanding balance. Enter a smaller amount or reply DONE." };
         }
         return {
             nextConversation: withStateData({ ...conversation, state: STATE.PREPAYMENT_EVENT }, { prepayments }),

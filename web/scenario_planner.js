@@ -174,7 +174,11 @@ function createPrepaymentEvent(prepaymentEvents, installmentNumber, amount) {
     updatePrepaymentInputs(prepaymentEvents);
 }
 
-function readPrepaymentEvents(prepaymentEvents, remainingTenureMonths) {
+function readPrepaymentEvents(
+    prepaymentEvents,
+    outstandingBalance,
+    remainingTenureMonths
+) {
     const rows = Array.from(
         prepaymentEvents.querySelectorAll(".prepayment-event")
     );
@@ -182,7 +186,7 @@ function readPrepaymentEvents(prepaymentEvents, remainingTenureMonths) {
         throw new Error("Add at least one prepayment to compare scenarios.");
     }
 
-    return rows.map(row => {
+    const events = rows.map(row => {
         const installmentNumber = Number(
             row.querySelector(".prepayment-installment").value
         );
@@ -200,9 +204,26 @@ function readPrepaymentEvents(prepaymentEvents, remainingTenureMonths) {
         if (!Number.isFinite(amount) || amount <= 0) {
             throw new Error("Each prepayment amount must be positive.");
         }
+        if (amount > outstandingBalance) {
+            throw new Error(
+                "Each prepayment amount cannot exceed the outstanding balance."
+            );
+        }
 
         return { installmentNumber, amount };
     });
+
+    const totalPrepayments = events.reduce(
+        (total, event) => total + event.amount,
+        0
+    );
+    if (totalPrepayments > outstandingBalance) {
+        throw new Error(
+            "Total prepayments cannot exceed the outstanding balance."
+        );
+    }
+
+    return events;
 }
 
 function optionalMetric(label, value, formatter) {
@@ -359,6 +380,7 @@ function renderPrepayments(loanCalculator, prepaymentEvents, results) {
         const snapshot = readPrepaymentSnapshot();
         const events = readPrepaymentEvents(
             prepaymentEvents,
+            snapshot.outstandingBalance,
             snapshot.remainingTenureMonths
         );
         const simulation = loanCalculator.simulatePrepayments(
