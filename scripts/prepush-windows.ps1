@@ -134,8 +134,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Validating the D1 migrations against a local database..."
-& npx wrangler d1 migrations apply dfi-instagram-conversations-dev `
-    --local --config cloudflare\wrangler.toml
+& npx wrangler d1 migrations apply dfi-instagram-conversations-local-test `
+    --local --config cloudflare\wrangler.local.toml
 if ($LASTEXITCODE -ne 0) {
     throw "Local D1 migrations failed."
 }

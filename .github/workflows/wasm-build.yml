@@ -72,7 +72,7 @@ jobs:
         run: npm install --no-save esbuild playwright wrangler@4.161.0
 
       - name: Validate D1 migrations locally
-        run: npx wrangler d1 migrations apply dfi-instagram-conversations-dev --local --config cloudflare/wrangler.toml
+        run: npx wrangler d1 migrations apply dfi-instagram-conversations-local-test --local --config cloudflare/wrangler.local.toml
 
       - name: Bundle Cloudflare Worker for local simulation
         run: >
@@ -121,30 +121,52 @@ jobs:
         with:
           path: build-wasm/web/
 
-  deploy-staging-worker:
-    name: Deploy Instagram Worker to Cloudflare Staging
-
-    if: >
-      (
-        github.event_name == 'push' &&
-        github.ref == 'refs/heads/develop'
-      ) ||
-      (
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.base.ref == 'develop' &&
-        github.event.pull_request.head.repo.full_name == github.repository
-      )
-
-    needs: build
+  cpp-build-and-test:
+    name: Build and Test C++
     runs-on: ubuntu-latest
 
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ cmake ninja-build
+
+      - name: Configure CMake
+        run: cmake -S . -B build -G Ninja
+
+      - name: Build application
+        run: cmake --build build
+
+      - name: Run C++ tests
+        run: ctest --test-dir build --output-on-failure
+
+  deploy-production-worker:
+    name: Deploy Instagram Worker to Cloudflare Production
+
+    if: >
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
+
+    needs:
+      - build
+      - cpp-build-and-test
+    runs-on: ubuntu-latest
+
+    environment:
+      name: production
+
     concurrency:
-      group: dfi-shared-staging-worker
+      group: dfi-production-worker
       cancel-in-progress: false
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Download Worker Wasm artifact
         uses: actions/download-artifact@v4
@@ -153,39 +175,138 @@ jobs:
           path: cloudflare/worker
 
       - name: Verify deployment files
+        working-directory: cloudflare
         run: |
-          test -f cloudflare/wrangler.toml
-          test -f cloudflare/worker/index.js
-          test -f cloudflare/worker/conversation.mjs
-          test -f cloudflare/worker/d1_store.mjs
-          test -f cloudflare/worker/input_parser.mjs
-          test -f cloudflare/worker/instagram_client.mjs
-          test -f cloudflare/worker/loan_worker.wasm
-          test -f cloudflare/worker/loan_engine.mjs
-          test -f cloudflare/worker/message_processor.mjs
-          test -f cloudflare/worker/webhook_protocol.mjs
-          test -f cloudflare/migrations/0002_processed_messages.sql
-          test -f cloudflare/migrations/0003_webhook_reliability.sql
-          test -f cloudflare/migrations/0004_terminal_webhook_failures.sql
-          test -f cloudflare/migrations/0005_conversation_state_data.sql
+          test -f wrangler.production.toml
+          test -f worker/index.js
+          test -f worker/conversation.mjs
+          test -f worker/d1_store.mjs
+          test -f worker/input_parser.mjs
+          test -f worker/instagram_client.mjs
+          test -f worker/loan_worker.wasm
+          test -f worker/loan_engine.mjs
+          test -f worker/message_processor.mjs
+          test -f worker/webhook_protocol.mjs
+          test -f migrations/0002_processed_messages.sql
+          test -f migrations/0003_webhook_reliability.sql
+          test -f migrations/0004_terminal_webhook_failures.sql
+          test -f migrations/0005_conversation_state_data.sql
 
-      - name: Apply staging D1 migrations
+      - name: Set up Python for production resource checks
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check production Cloudflare resources
+        id: check-production-resources
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import tomllib
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+
+          config = tomllib.loads(Path("wrangler.production.toml").read_text())
+          worker_name = config.get("name")
+          if worker_name != "dfi-instagram-webhook":
+              raise SystemExit("Production config must target dfi-instagram-webhook.")
+          if config.get("main") != "worker/index.js":
+              raise SystemExit("Production config must use worker/index.js.")
+          if config.get("vars", {}).get("BOT_ACCESS_MODE") != "PUBLIC":
+              raise SystemExit("Production config must set BOT_ACCESS_MODE to PUBLIC.")
+          if config.get("keep_vars") is not True:
+              raise SystemExit("Production config must preserve dashboard-managed variables.")
+          if config.get("triggers", {}).get("crons") != ["* * * * *"]:
+              raise SystemExit("Production config must preserve the one-minute Cron Trigger.")
+          if config.get("observability", {}).get("enabled") is not True:
+              raise SystemExit("Production config must keep observability enabled.")
+
+          databases = config.get("d1_databases", [])
+          if len(databases) != 1 or databases[0].get("binding") != "DB":
+              raise SystemExit("Production config must have exactly one D1 binding named DB.")
+
+          database = databases[0]
+          database_name = database.get("database_name", "")
+          database_id = database.get("database_id", "")
+          if database_name != "dfi-instagram-conversations-prod":
+              raise SystemExit("Production config must use dfi-instagram-conversations-prod.")
+          if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", database_id):
+              raise SystemExit("Production config must contain a valid D1 UUID.")
+          if database_id.lower() != "50fbb2de-ca13-4f1e-986f-5a55848e3e9d":
+              raise SystemExit("Production config must use the approved production D1 UUID.")
+          if database_name == "dfi-instagram-conversations-dev" or database_id.lower() == "8f543a30-1463-4218-aacc-753cc320eec9":
+              raise SystemExit("Production must never target the development D1 database.")
+
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          account_id = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          if not token or not re.fullmatch(r"[0-9a-fA-F]{32}", account_id):
+              raise SystemExit("Cloudflare API token and account ID are required.")
+
+          def get_json(path):
+              request = urllib.request.Request(
+                  "https://api.cloudflare.com/client/v4" + path,
+                  headers={"Authorization": "Bearer " + token},
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      payload = json.loads(response.read())
+              except urllib.error.HTTPError as error:
+                  raise SystemExit(f"Cloudflare read-only resource check failed (HTTP {error.code}).")
+              if not payload.get("success"):
+                  raise SystemExit("Cloudflare read-only resource check was unsuccessful.")
+              return payload.get("result")
+
+          remote_databases = get_json(f"/accounts/{account_id}/d1/database?per_page=1000")
+          if not isinstance(remote_databases, list):
+              raise SystemExit("Cloudflare did not return a D1 database list.")
+          matches = [item for item in remote_databases if item.get("name") == database_name]
+          if len(matches) != 1 or matches[0].get("uuid", "").lower() != database_id.lower():
+              raise SystemExit("Configured production D1 name/UUID does not match one existing database.")
+
+          worker_settings = get_json(
+              f"/accounts/{account_id}/workers/scripts/{worker_name}/settings"
+          )
+          if not isinstance(worker_settings, dict):
+              raise SystemExit("The existing production Worker could not be verified.")
+          bindings = worker_settings.get("bindings") or []
+          existing_bindings = [item for item in bindings if item.get("name") == "DB"]
+          if len(existing_bindings) > 1:
+              raise SystemExit("The existing production Worker has ambiguous DB bindings.")
+          if existing_bindings and (
+              existing_bindings[0].get("type") != "d1"
+              or existing_bindings[0].get("id", "").lower() != database_id.lower()
+          ):
+              raise SystemExit("The existing production Worker DB binding points to a different database.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"database_name={database_name}\n")
+          print("Verified the existing production Worker and D1 database.")
+          PY
+
+      - name: Apply production D1 migrations
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.161.0"
           workingDirectory: cloudflare
-          command: d1 migrations apply dfi-instagram-conversations-dev --remote --config wrangler.toml
+          command: d1 migrations apply ${{ steps.check-production-resources.outputs.database_name }} --remote --config wrangler.production.toml
 
-      - name: Deploy staging Worker
+      - name: Deploy production Worker
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.161.0"
           workingDirectory: cloudflare
-          command: deploy --config wrangler.toml
+          command: deploy --config wrangler.production.toml
 
   deploy:
     name: Deploy Production Website

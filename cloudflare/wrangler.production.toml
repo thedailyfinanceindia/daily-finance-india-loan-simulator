@@ -1,0 +1,20 @@
+name = "dfi-instagram-webhook"
+main = "worker/index.js"
+compatibility_date = "2026-12-04"
+workers_dev = true
+keep_vars = true
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+BOT_ACCESS_MODE = "PUBLIC"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dfi-instagram-conversations-prod"
+database_id = "50fbb2de-ca13-4f1e-986f-5a55848e3e9d"

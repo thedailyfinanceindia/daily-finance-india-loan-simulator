@@ -1,5 +1,5 @@
 ---
-applyTo: "cloudflare/worker/**,cloudflare/migrations/**,cloudflare/wrangler.toml"
+applyTo: "cloudflare/worker/**,cloudflare/migrations/**,cloudflare/wrangler*.toml"
 ---
 
 # Cloudflare Worker
@@ -9,8 +9,8 @@ applyTo: "cloudflare/worker/**,cloudflare/migrations/**,cloudflare/wrangler.toml
   retry semantics, and at-least-once delivery behavior.
 - Keep existing state and migration compatibility; inspect the direct store,
   processor, parser, or conversation module before changing shared behavior.
-- Do not modify production/staging configuration or deployment behavior unless
-  explicitly requested.
+- Do not modify production or local Wrangler configuration unless explicitly
+  requested.
 - Do not load browser-only architecture for Worker-only changes.
 - Treat `cloudflare/worker/loan_worker.wasm` as generated; change the C++ WASM
   source and build pipeline for engine changes.
