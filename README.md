@@ -118,14 +118,13 @@ for `dfi-instagram-webhook`, the existing production D1 database, and
 date, observability settings, and one-minute Cron Trigger. Do not copy the
 development database UUID into production configuration.
 
-The production Wrangler file intentionally has database name/UUID placeholders
-until an authenticated Cloudflare D1 listing verifies the existing production
-database. Replace both values with that database's exact name and UUID before
-production deployment. The production workflow fails closed unless the
-configured database matches exactly one existing database and the named
-production Worker already exists. If that Worker has a `DB` binding, it must
-point to the verified production database. It applies remote migrations before
-deploying and uses the tested `dfi-instagram-worker-wasm` artifact.
+The production Wrangler file targets `dfi-instagram-conversations-prod`
+(`50fbb2de-ca13-4f1e-986f-5a55848e3e9d`). The production workflow verifies that
+the configured name and UUID match exactly one existing database and that the
+named production Worker already exists before changing anything. If that
+Worker has a `DB` binding, it must point to this database. The workflow applies
+remote migrations before deploying and uses the tested
+`dfi-instagram-worker-wasm` artifact.
 
 Production deployment runs only after the C++ and WebAssembly/browser/Worker
 test jobs succeed, on a push to `main` or a manual `workflow_dispatch` run
@@ -159,13 +158,12 @@ source control.
 
 ### First production deployment
 
-Before enabling production deployment, use an authenticated Wrangler CLI to
-run the read-only `npx wrangler d1 list` command. Confirm the existing
-production database name and UUID, then replace both placeholders in
-`cloudflare/wrangler.production.toml`. Also confirm in Cloudflare that the
-existing `dfi-instagram-webhook` Worker is present and that any existing `DB`
-D1 binding targets that same database. Do not create a replacement Worker or
-database. The GitHub workflow repeats these checks before making changes.
+Before production deployment, use an authenticated Wrangler CLI to run the
+read-only `npx wrangler d1 list` command and confirm the configured production
+database name and UUID. Also confirm in Cloudflare that the existing
+`dfi-instagram-webhook` Worker is present and that any existing `DB` D1 binding
+targets that same database. Do not create a replacement Worker or database.
+The GitHub workflow repeats these checks before making changes.
 
 After review and approval, use a workflow dispatch on the `main` branch for a
 manual first deployment. The workflow applies production migrations before

@@ -800,11 +800,11 @@ Production deploys from `cloudflare/wrangler.production.toml`:
 - the same compatibility date, observability, and one-minute Cron Trigger;
 - `keep_vars = true` to preserve dashboard variables.
 
-The production D1 name and UUID must be populated from an authenticated,
-read-only Wrangler D1 listing; placeholders are deliberately not inferred from
-the development database. The production workflow verifies the database
-exists with that exact name and UUID, verifies the existing Worker before
-deployment, and rejects a conflicting existing `DB` binding.
+Production D1 is configured as `dfi-instagram-conversations-prod`
+(`50fbb2de-ca13-4f1e-986f-5a55848e3e9d`), separate from the development
+database. The production workflow verifies the database exists with that exact
+name and UUID, verifies the existing Worker before deployment, and rejects a
+conflicting existing `DB` binding.
 
 GitHub Actions:
 
