@@ -1,0 +1,92 @@
+export function initializeLoanControls({ calculateLoan, onWhatIfChange }) {
+    function syncRange(numberId, rangeId) {
+        const numberInput = document.getElementById(numberId);
+        const rangeInput = document.getElementById(rangeId);
+        numberInput.addEventListener("input", () => {
+            const value = Number(numberInput.value);
+            if (Number.isFinite(value) && value >= Number(rangeInput.min) &&
+                value <= Number(rangeInput.max)) {
+                rangeInput.value = String(value);
+            }
+        });
+        rangeInput.addEventListener("input", () => {
+            numberInput.value = rangeInput.value;
+            numberInput.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+    }
+
+    syncRange("principal", "principal-range");
+    syncRange("interest-rate", "interest-range");
+    syncRange("tenure", "tenure-range");
+
+    for (const numberId of ["principal", "interest-rate", "tenure"]) {
+        document.getElementById(numberId).addEventListener("input", calculateLoan);
+    }
+
+    document.getElementById("reset-button").addEventListener("click", () => {
+        for (const [numberId, rangeId] of [
+            ["principal", "principal-range"],
+            ["interest-rate", "interest-range"],
+            ["tenure", "tenure-range"]
+        ]) {
+            document.getElementById(numberId).value = "";
+            const rangeInput = document.getElementById(rangeId);
+            rangeInput.value = rangeInput.min;
+        }
+        calculateLoan();
+    });
+
+    for (const id of ["what-if-tenure-a", "what-if-tenure-b"]) {
+        document.getElementById(id).addEventListener("change", onWhatIfChange);
+    }
+
+    document.getElementById("share-snapshot-button").addEventListener(
+        "click",
+        async event => {
+            const button = event.currentTarget;
+            const emi = document.getElementById("monthly-emi").textContent;
+            const principal = document.getElementById("principal-result").textContent;
+            const interest = document.getElementById("interest-result").textContent;
+            const repayment = document.getElementById("repayment-result").textContent;
+            const rate = document.getElementById("interest-rate").value;
+            const tenure = document.getElementById("tenure").value;
+            const summary =
+                `Daily Finance India — Loan Snapshot\n` +
+                `Loan amount: ${principal}\n` +
+                `Interest rate: ${rate}% per year\n` +
+                `Tenure: ${tenure} years\n` +
+                `Monthly EMI: ${emi}\n` +
+                `Total interest: ${interest}\n` +
+                `Total repayment: ${repayment}\n\n` +
+                `Estimate only; actual lender terms, charges and applicable conditions may differ.`;
+            try {
+                await navigator.clipboard.writeText(summary);
+                button.textContent = "Snapshot copied";
+            } catch (error) {
+                button.textContent = "Unable to copy";
+            }
+            window.setTimeout(() => {
+                button.textContent = "Copy loan snapshot";
+            }, 2200);
+        }
+    );
+
+    document.querySelectorAll(".term-button").forEach(button => {
+        button.addEventListener("click", () => {
+            const expanded = button.getAttribute("aria-expanded") === "true";
+            document.querySelectorAll(".term-button").forEach(other => {
+                other.setAttribute("aria-expanded", "false");
+            });
+            button.setAttribute("aria-expanded", expanded ? "false" : "true");
+        });
+    });
+
+    document.addEventListener("click", event => {
+        if (!event.target.closest(".term-button")) {
+            document.querySelectorAll(".term-button").forEach(button => {
+                button.setAttribute("aria-expanded", "false");
+            });
+        }
+    });
+
+}

@@ -42,6 +42,11 @@
 build/
 Build/
 build-*/
+out/
+
+# Generated browser WebAssembly files
+/web/loan_calculator.js
+/web/loan_calculator.wasm
 
 # CMake generated files
 CMakeFiles/
@@ -66,3 +71,26 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+coverage/
+playwright-report/
+test-results/
+
+# Node.js dependencies
+node_modules/
+.npm/
+
+# Cloudflare local state and secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# IDE and OS metadata
+.vs/
+.DS_Store
+Thumbs.db

@@ -1,85 +1,379 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Calculate your home loan EMI, total interest and repayment with Daily Finance India.">
-    <title>Home Loan EMI Calculator | Daily Finance India</title>
+    <meta name="description" content="Check your loan EMI, total interest and payoff options with Daily Finance India.">
+    <title>Loan Simulator | Daily Finance India</title>
     <link rel="stylesheet" href="./styles.css">
     <script src="./loan_calculator.js"></script>
-    <script defer src="./app.js"></script>
+    <script type="module" src="./app.js"></script>
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="./">Daily Finance India</a>
-        <span class="brand-tagline">Money. Rights. Systems. Explained.</span>
+        <div class="header-inner">
+            <a class="brand" href="./" aria-label="Daily Finance India loan simulator home">
+                <img class="brand-logo" src="./assets/brand/daily-finance-india-badge.png"
+                     alt="Daily Finance India" width="64" height="64">
+                <span class="brand-wordmark">DAILY FINANCE INDIA</span>
+            </a>
+        </div>
     </header>
 
-    <main class="container">
-        <section class="intro">
-            <p class="eyebrow">FREE FINANCIAL CALCULATOR</p>
-            <h1>Home Loan EMI Calculator</h1>
-            <p>Understand your monthly EMI, total interest and total repayment before taking a home loan.</p>
-        </section>
-
-        <section class="calculator">
-            <form id="loan-form" novalidate>
-                <div class="field">
-                    <label for="principal">Loan amount (₹)</label>
-                    <input id="principal" type="number" min="1" max="1000000000"
-                           value="5000000" step="10000" required>
+    <main>
+        <section class="intro" aria-labelledby="page-heading">
+            <div class="intro-inner">
+                <div class="intro-copy">
+                    <p class="eyebrow">LOAN MATH, MADE LESS STRESSFUL</p>
+                    <h1 id="page-heading">Know your EMI before you say yes.</h1>
+                    <p class="intro-lede">Monthly EMI, total interest and payoff options—before you commit.</p>
                 </div>
 
-                <div class="field">
-                    <label for="interest-rate">Annual interest rate (%)</label>
-                    <input id="interest-rate" type="number" min="0" max="100"
-                           value="8.5" step="0.05" required>
-                </div>
-
-                <div class="field">
-                    <label for="tenure">Loan tenure (years)</label>
-                    <input id="tenure" type="number" min="1" max="50"
-                           value="20" step="1" required>
-                </div>
-
-                <button id="calculate-button" type="submit">
-                    Calculate EMI
-                </button>
-
-                <p id="error-message" class="error" role="alert"></p>
-            </form>
-
-            <div id="results" class="results" aria-live="polite" hidden>
-                <p class="result-label">Your monthly EMI</p>
-                <p id="monthly-emi" class="emi-value">—</p>
-
-                <div class="result-row">
-                    <span>Principal amount</span>
-                    <strong id="principal-result">—</strong>
-                </div>
-
-                <div class="result-row">
-                    <span>Total interest</span>
-                    <strong id="interest-result">—</strong>
-                </div>
-
-                <div class="result-row total">
-                    <span>Total repayment</span>
-                    <strong id="repayment-result">—</strong>
-                </div>
+                <p class="existing-loan-link">
+                    Already have a loan?
+                    <a href="#existing-loan">Explore your options</a>
+                </p>
             </div>
         </section>
 
-        <section class="disclaimer">
-            <strong>Important:</strong> This calculator provides estimates based on
-            the entered interest rate and tenure. Actual lender calculations may
-            differ due to rate changes, fees, disbursement schedules and other terms.
-        </section>
+        <div class="page-shell">
+            <section id="loan-calculator" class="calculator-panel" aria-labelledby="calculator-heading">
+                <div class="panel-heading">
+                    <div>
+                        <p class="section-kicker">NEW LOAN</p>
+                        <h2 id="calculator-heading">Plan a new loan</h2>
+                        <p class="sample-note">Enter all 3 fields to see your EMI.</p>
+                    </div>
+                    <button id="reset-button" class="text-button" type="button">Clear inputs</button>
+                </div>
+
+                <div class="calculator-layout">
+                    <form id="loan-form" novalidate>
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="principal">Loan amount</label>
+                                <span>₹</span>
+                            </div>
+                            <input id="principal" type="number" inputmode="decimal"
+                                   min="1" max="1000000000" placeholder="e.g. 5000000"
+                                   step="10000" required
+                                   aria-describedby="principal-help principal-error">
+                            <input id="principal-range" class="range-input" type="range"
+                                   min="100000" max="1000000000" value="100000" step="10000"
+                                   aria-label="Adjust loan amount">
+                            <p id="principal-help" class="field-help">Amount you plan to borrow</p>
+                        </div>
+
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="interest-rate">Annual interest rate</label>
+                                <span>% per year</span>
+                            </div>
+                            <input id="interest-rate" type="number" inputmode="decimal"
+                                   min="0" max="100" placeholder="e.g. 8.5" step="0.05" required
+                                   aria-describedby="interest-help">
+                            <input id="interest-range" class="range-input" type="range"
+                                   min="0" max="100" value="0" step="0.05"
+                                   aria-label="Adjust annual interest rate">
+                            <p id="interest-help" class="field-help">The annual rate your lender quoted</p>
+                        </div>
+
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="tenure">Loan tenure</label>
+                                <span>Years</span>
+                            </div>
+                            <input id="tenure" type="number" inputmode="numeric"
+                                   min="1" max="50" placeholder="e.g. 20" step="1" required
+                                   aria-describedby="tenure-help">
+                            <input id="tenure-range" class="range-input" type="range"
+                                   min="1" max="50" value="1" step="1"
+                                   aria-label="Adjust loan tenure">
+                            <p id="tenure-help" class="field-help">Longer loan = lower EMI, more interest.</p>
+                        </div>
+
+                        <p id="principal-error" class="error" role="alert"></p>
+                        <p id="error-message" class="error" role="alert"></p>
+                    </form>
+
+                    <div id="results" class="results" aria-live="polite" hidden>
+                        <p class="result-label">MONTHLY EMI</p>
+                        <p id="monthly-emi" class="emi-value">—</p>
+                        <p class="emi-context">Estimated monthly EMI</p>
+                        <button id="share-snapshot-button" class="snapshot-button" type="button">Copy loan snapshot</button>
+
+                        <div class="cost-summary">
+                            <div class="cost-row">
+                                <span>Principal
+                                    <button class="term-button" type="button" aria-label="Explain principal"
+                                            aria-expanded="false"
+                                            data-tooltip="Principal is the amount you borrow before interest.">i</button>
+                                </span>
+                                <strong id="principal-result">—</strong>
+                            </div>
+                            <p class="result-limit">These figures are estimates based on the details entered. Your lender's actual EMI and repayment amount may differ according to its terms, charges and applicable conditions.</p>
+                            <div class="cost-row">
+                                <span>Interest
+                                    <button class="term-button" type="button" aria-label="Explain interest"
+                                            aria-expanded="false"
+                                            data-tooltip="Interest is the borrowing cost over the full loan term.">i</button>
+                                </span>
+                                <strong id="interest-result">—</strong>
+                            </div>
+                            <div class="cost-row total">
+                                <span>Total repayment
+                                    <button class="term-button" type="button" aria-label="Explain total repayment"
+                                            aria-expanded="false"
+                                            data-tooltip="Total repayment is principal plus total interest.">i</button>
+                                </span>
+                                <strong id="repayment-result">—</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="analysis-grid" aria-label="Loan cost analysis">
+                <article class="breakdown-card" aria-labelledby="breakdown-heading">
+                    <p class="section-kicker">COST BREAKDOWN</p>
+                    <h2 id="breakdown-heading">Where your repayment goes</h2>
+                    <div class="cost-bar" role="img" aria-label="Principal and interest breakdown" id="cost-bar">
+                        <span id="principal-bar" class="principal-bar"></span>
+                        <span id="interest-bar" class="interest-bar"></span>
+                    </div>
+                    <div class="legend">
+                    <span><i class="legend-principal"></i>Principal <strong id="principal-share">—</strong><small id="principal-value">—</small></span>
+                    <span><i class="legend-interest"></i>Interest <strong id="interest-share">—</strong><small id="interest-value">—</small></span>
+                    </div>
+                </article>
+
+                <article class="insight-card" aria-labelledby="insight-heading">
+                    <p class="section-kicker">YOUR COST IN CONTEXT</p>
+                    <h2 id="insight-heading">What this loan means</h2>
+                    <p id="interest-insight" class="insight-main">Calculate a loan to see how much interest you will pay.</p>
+                    <p id="tenure-insight" class="insight-detail"></p>
+                </article>
+            </section>
+
+            <section class="comparison-panel" aria-labelledby="comparison-heading">
+                <div class="panel-heading">
+                    <div>
+                        <p class="section-kicker">TENURE COMPARISON</p>
+                        <h2 id="comparison-heading">Compare the EMI and interest trade-off</h2>
+                    </div>
+                </div>
+                <div id="tenure-comparison" class="comparison-grid" aria-live="polite">
+                    <p class="comparison-placeholder">Choose your loan details to compare repayment options.</p>
+                </div>
+                <p class="comparison-note">A shorter tenure may require a higher monthly payment but usually reduces total interest. A longer tenure lowers EMI and raises interest cost.</p>
+            </section>
+
+            <section class="what-if-panel" aria-labelledby="what-if-heading">
+                <div class="panel-heading">
+                    <div>
+                        <p class="section-kicker">WHAT-IF SIMULATOR</p>
+                        <h2 id="what-if-heading">Compare two loan tenures</h2>
+                    </div>
+                    <span class="what-if-basis" id="what-if-basis">Based on your current loan</span>
+                </div>
+                <div class="what-if-controls" aria-label="What-if tenure choices">
+                    <label for="what-if-tenure-a">Scenario A
+                        <select id="what-if-tenure-a">
+                            <option value="10">10 years</option>
+                            <option value="15" selected>15 years</option>
+                            <option value="20">20 years</option>
+                            <option value="25">25 years</option>
+                            <option value="30">30 years</option>
+                        </select>
+                    </label>
+                    <span class="versus" aria-hidden="true">vs</span>
+                    <label for="what-if-tenure-b">Scenario B
+                        <select id="what-if-tenure-b">
+                            <option value="10">10 years</option>
+                            <option value="15">15 years</option>
+                            <option value="20" selected>20 years</option>
+                            <option value="25">25 years</option>
+                            <option value="30">30 years</option>
+                        </select>
+                    </label>
+                </div>
+                <div id="what-if-results" class="what-if-results" aria-live="polite">
+                    <p class="comparison-placeholder">Enter valid loan details to compare scenarios.</p>
+                </div>
+            </section>
+
+            <section id="existing-loan" class="scenario-planner existing-loan" aria-labelledby="scenario-heading">
+                <div class="existing-heading">
+                    <div>
+                        <p class="section-kicker">EXISTING LOAN</p>
+                        <h2 id="scenario-heading">Analyse your existing loan</h2>
+                        <p class="scenario-intro">Enter the current loan details to compare interest-rate revisions and additional repayments.</p>
+                    </div>
+                    <span class="journey-status">Borrower analysis</span>
+                </div>
+
+                <div class="existing-workflow">
+                    <div class="workflow-step">
+                        <span>1</span>
+                        <strong>Your current loan</strong>
+                    </div>
+                    <div class="workflow-step">
+                        <span>2</span>
+                        <strong>Explore an interest-rate revision</strong>
+                    </div>
+                    <div class="workflow-step">
+                        <span>3</span>
+                        <strong>Explore additional repayments</strong>
+                    </div>
+                </div>
+
+                <div class="scenario-input-grid">
+                    <div class="field">
+                        <label for="outstanding-balance">Outstanding principal (₹)</label>
+                        <input id="outstanding-balance" type="number" min="0.01"
+                               max="1000000000" value="" placeholder="For example, 1000000" step="0.01"
+                               inputmode="decimal" required>
+                    </div>
+                    <div class="field">
+                        <label for="current-interest-rate">Current annual rate (%)</label>
+                        <input id="current-interest-rate" type="number" min="0" max="100"
+                               value="" placeholder="For example, 9.5" step="0.01"
+                               inputmode="decimal" required>
+                    </div>
+                    <div class="field">
+                        <label for="current-emi">Current monthly EMI (₹)</label>
+                        <input id="current-emi" type="number" min="0.01"
+                               value="" placeholder="For example, 25000" step="0.01"
+                               inputmode="decimal" required>
+                    </div>
+                    <div class="field">
+                        <label for="remaining-tenure">Remaining tenure (months)</label>
+                        <input id="remaining-tenure" type="number" min="1" max="600"
+                               value="" placeholder="For example, 120" step="1"
+                               inputmode="numeric" required>
+                    </div>
+                </div>
+
+                <section class="scenario-section" aria-labelledby="rate-heading">
+                    <div class="subsection-heading">
+                        <div>
+                            <p class="section-kicker">INTEREST-RATE REVISION</p>
+                            <h3 id="rate-heading">How would an interest-rate revision affect your loan?</h3>
+                        </div>
+                        <div class="field revised-rate-field">
+                            <label for="revised-interest-rate">Revised annual rate (%)</label>
+                            <input id="revised-interest-rate" type="number" min="0"
+                                   max="100" value="" placeholder="For example, 8.5" step="0.01"
+                                   inputmode="decimal" required>
+                        </div>
+                    </div>
+                    <button id="simulate-rate-button" type="button" disabled>Compare rate options</button>
+                    <div id="rate-results" class="scenario-results" aria-live="polite" hidden></div>
+                    <p class="result-limit">Revised EMI, interest savings and tenure changes are scenario estimates, not commitments from your bank. The actual outcome depends on your loan agreement and the bank's applicable policies.</p>
+                </section>
+
+                <section class="scenario-section prepayment-planner" aria-labelledby="prepayment-heading">
+                    <p class="section-kicker">PLANNED PREPAYMENTS</p>
+                    <h3 id="prepayment-heading">See how extra payments change the loan</h3>
+                    <p class="scenario-intro">Compare keeping the EMI and reducing tenure, or reducing EMI and keeping the estimated term.</p>
+
+                    <div class="scenario-input-grid">
+                        <div class="field">
+                            <label for="prepayment-outstanding-balance">Outstanding principal (₹)</label>
+                            <input id="prepayment-outstanding-balance" type="number" min="0.01"
+                                   max="1000000000" value="" placeholder="For example, 1000000" step="0.01"
+                                   inputmode="decimal" required>
+                        </div>
+                        <div class="field">
+                            <label for="prepayment-interest-rate">Annual interest rate (%)</label>
+                            <input id="prepayment-interest-rate" type="number" min="0" max="100"
+                                   value="" placeholder="For example, 9.5" step="0.01"
+                                   inputmode="decimal" required>
+                        </div>
+                        <div class="field">
+                            <label for="prepayment-emi">Monthly EMI (₹)</label>
+                            <input id="prepayment-emi" type="number" min="0.01"
+                                   value="" placeholder="For example, 25000" step="0.01"
+                                   inputmode="decimal" required>
+                        </div>
+                        <div class="field">
+                            <label for="prepayment-tenure">Remaining tenure (months)</label>
+                            <input id="prepayment-tenure" type="number" min="1" max="600"
+                                   value="" placeholder="For example, 120" step="1"
+                                   inputmode="numeric" required>
+                        </div>
+                    </div>
+
+                    <div class="prepayment-note">Each extra payment is applied after that installment's regular EMI.</div>
+                    <div id="prepayment-events">
+                        <div class="prepayment-event">
+                            <div class="field">
+                                <label>Installment number
+                                    <input class="prepayment-installment" type="number"
+                                           min="1" max="600" value="12" step="1" required>
+                                </label>
+                            </div>
+                            <div class="field">
+                                <label>Extra payment (₹)
+                                    <input class="prepayment-amount" type="number"
+                                           min="0.01" value="100000" step="0.01" required>
+                                </label>
+                            </div>
+                            <button class="remove-prepayment-button secondary-button"
+                                    type="button" aria-label="Remove prepayment">Remove</button>
+                        </div>
+                    </div>
+                    <div class="scenario-actions">
+                        <button id="add-prepayment-button" class="secondary-button" type="button">Add prepayment</button>
+                        <button id="simulate-prepayment-button" type="button" disabled>Compare prepayment options</button>
+                    </div>
+                    <div id="prepayment-results" class="scenario-results" aria-live="polite" hidden></div>
+                    <div id="prepayment-savings" class="savings-meter" hidden>
+                        <div class="savings-meter-copy">
+                            <p class="section-kicker">INTEREST-SAVINGS METER</p>
+                            <strong id="savings-value">—</strong>
+                            <span id="savings-detail">Estimated reduction based on this plan</span>
+                        </div>
+                        <div class="savings-bar" role="img" aria-label="Estimated interest savings">
+                            <span id="savings-bar-fill"></span>
+                        </div>
+                    </div>
+                    <p class="result-limit">Prepayment interest savings are estimates. Your bank may apply eligible prepayment or foreclosure charges, where permitted and applicable. Any strategy depends on your loan agreement and the bank's conditions.</p>
+                </section>
+
+                <p id="simulation-error" class="error" role="alert"></p>
+                <p id="prepayment-error" class="error" role="alert"></p>
+            </section>
+
+            <section class="bank-guidance" aria-labelledby="bank-guidance-heading">
+                <p class="section-kicker">BEFORE ACCEPTING A LOAN OFFER</p>
+                <h2 id="bank-guidance-heading">Ask your bank or relationship manager to confirm</h2>
+                <div class="bank-checklist">
+                    <label><input type="checkbox"> The applicable interest rate and benchmark, spread or margin.</label>
+                    <label><input type="checkbox"> The revised monthly EMI and remaining tenure.</label>
+                    <label><input type="checkbox"> Whether the bank will change EMI, tenure or both.</label>
+                    <label><input type="checkbox"> Processing, documentation, insurance, tax or other applicable charges.</label>
+                    <label><input type="checkbox"> Any prepayment or foreclosure conditions.</label>
+                    <label><input type="checkbox"> The revised amortisation schedule and total repayment amount.</label>
+                </div>
+                <p>Ask for the revised terms and a written breakdown of all applicable charges before making a decision.</p>
+            </section>
+
+            <section class="privacy-note" aria-labelledby="privacy-heading">
+                <strong id="privacy-heading">Your calculation details</strong>
+                <span>Loan figures are processed locally in your browser and are not submitted to a server by this calculator.</span>
+            </section>
+
+            <section class="disclaimer">
+                <strong>Important:</strong> This calculator provides estimates based on the information entered.
+                It does not determine or guarantee the bank's final loan terms. Processing fees, documentation
+                or administrative charges, insurance premiums, applicable taxes, prepayment or foreclosure
+                charges and other lender-specific charges may apply where relevant. These charges are not
+                included unless the calculator explicitly asks for them.
+            </section>
+        </div>
     </main>
 
-    <footer class="site-footer">
-        © Daily Finance India
-    </footer>
+    <footer class="site-footer">© Daily Finance India</footer>
 </body>
 </html>
