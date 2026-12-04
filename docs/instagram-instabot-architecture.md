@@ -53,8 +53,9 @@ Cloudflare Cron
        +-> same per-sender queue/retry path
 ```
 
-The runtime entry is `cloudflare/worker/index.js`. The worker's configuration
-comes from `cloudflare/wrangler.toml`.
+The runtime entry is `cloudflare/worker/index.js`. Development configuration
+comes from `cloudflare/wrangler.toml`; production uses
+`cloudflare/wrangler.production.toml`.
 
 ## 3. Source map
 
@@ -72,6 +73,7 @@ comes from `cloudflare/wrangler.toml`.
 | [`cloudflare/worker/instagram_client.mjs`](../cloudflare/worker/instagram_client.mjs) | Meta Graph API send request and send-error classification. |
 | [`cloudflare/migrations/`](../cloudflare/migrations) | D1 schema evolution. |
 | [`cloudflare/wrangler.toml`](../cloudflare/wrangler.toml) | Worker, D1, Cron, and observability configuration. |
+| [`cloudflare/wrangler.production.toml`](../cloudflare/wrangler.production.toml) | Production Worker, D1, access mode, Cron, and observability configuration. |
 
 ## 4. Webhook request lifecycle
 
@@ -783,29 +785,53 @@ Error logs may include sender ID, message ID, and truncated send error.
 
 ## 25. Deployment
 
-The staging worker is deployed from:
+Development deploys from:
 
 - worker name `dfi-instagram-webhook-dev`;
 - D1 database `dfi-instagram-conversations-dev`;
 - one-minute Cron Trigger;
 - `keep_vars = true` to preserve dashboard variables.
 
+Production deploys from `cloudflare/wrangler.production.toml`:
+
+- worker name `dfi-instagram-webhook`;
+- the verified existing production D1 database bound as `DB`;
+- `BOT_ACCESS_MODE = "PUBLIC"`;
+- the same compatibility date, observability, and one-minute Cron Trigger;
+- `keep_vars = true` to preserve dashboard variables.
+
+The production D1 name and UUID must be populated from an authenticated,
+read-only Wrangler D1 listing; placeholders are deliberately not inferred from
+the development database. The production workflow verifies the database
+exists with that exact name and UUID, verifies the existing Worker before
+deployment, and rejects a conflicting existing `DB` binding.
+
 GitHub Actions:
 
 1. builds the standalone Worker Wasm;
 2. validates D1 migrations locally;
 3. bundles the Worker;
-4. runs parser and reliability simulation tests;
-5. applies remote migrations;
-6. deploys staging.
+4. runs parser, reliability simulation, browser, and C++ tests;
+5. uploads the tested Worker Wasm artifact;
+6. applies remote migrations before deploying the Worker.
 
-Staging deploys occur:
+Development deploys occur:
 
 - on a push to `develop`;
 - for same-repository pull requests targeting `develop`.
 
+Production deploys occur only after successful test jobs:
+
+- automatically on pushes to `main`;
+- manually through `workflow_dispatch` when `main` is selected.
+
+Pull requests and `develop` can never deploy production. The production job
+uses the artifact from that same successful workflow run, and its Cloudflare
+resource checks are read-only. Production credentials are the
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` Actions secrets.
+
 Fork pull requests validate but do not use Cloudflare credentials or deploy.
-The Cloudflare staging worker and D1 database are shared, so concurrent PR
+The Cloudflare development Worker and D1 database are shared, so concurrent PR
 deployments replace the same tested environment.
 
 ## 26. Test strategy

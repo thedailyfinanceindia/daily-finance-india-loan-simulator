@@ -1,0 +1,21 @@
+name = "dfi-instagram-webhook"
+main = "worker/index.js"
+compatibility_date = "2026-11-13"
+workers_dev = true
+keep_vars = true
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+BOT_ACCESS_MODE = "PUBLIC"
+
+[[d1_databases]]
+binding = "DB"
+# Replace both values only after verifying the production D1 database with Wrangler.
+database_name = "REPLACE_WITH_VERIFIED_PRODUCTION_D1_DATABASE_NAME"
+database_id = "REPLACE_WITH_VERIFIED_PRODUCTION_D1_DATABASE_UUID"

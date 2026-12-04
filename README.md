@@ -107,11 +107,31 @@ messages from that sender. A sender cannot be notified through the same Send
 API when Meta rejects delivery. The older `processed_messages` table is
 retained for compatibility and periodic cleanup.
 
-## Cloudflare configuration
+## Cloudflare configuration and deployment
 
-The staging Worker and D1 binding are declared in
-[`cloudflare/wrangler.toml`](cloudflare/wrangler.toml). The current Worker is
-named `dfi-instagram-webhook-dev`.
+Development uses [`cloudflare/wrangler.toml`](cloudflare/wrangler.toml) and
+targets `dfi-instagram-webhook-dev` with D1 database
+`dfi-instagram-conversations-dev`. Production uses the separate
+[`cloudflare/wrangler.production.toml`](cloudflare/wrangler.production.toml)
+for `dfi-instagram-webhook`, the existing production D1 database, and
+`BOT_ACCESS_MODE = "PUBLIC"`. Both configurations retain the same compatibility
+date, observability settings, and one-minute Cron Trigger. Do not copy the
+development database UUID into production configuration.
+
+The production Wrangler file intentionally has database name/UUID placeholders
+until an authenticated Cloudflare D1 listing verifies the existing production
+database. Replace both values with that database's exact name and UUID before
+production deployment. The production workflow fails closed unless the
+configured database matches exactly one existing database and the named
+production Worker already exists. If that Worker has a `DB` binding, it must
+point to the verified production database. It applies remote migrations before
+deploying and uses the tested `dfi-instagram-worker-wasm` artifact.
+
+Production deployment runs only after the C++ and WebAssembly/browser/Worker
+test jobs succeed, on a push to `main` or a manual `workflow_dispatch` run
+selected on `main`. It never deploys production on `develop` or pull requests.
+The existing development deployment remains limited to pushes to `develop`
+and same-repository pull requests targeting `develop`.
 
 Configure these values in the Cloudflare Worker settings; do not commit their
 values to the repository:
@@ -132,13 +152,31 @@ Worker's **Observability** page to confirm logs are arriving.
 The GitHub Actions credentials are separate from the Worker runtime settings.
 The deployment workflow reads the repository Actions secrets
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token needs access to
-the account that owns the D1 database, including **D1: Edit** for migrations
-and **Workers Scripts: Edit** for deployment. Do not put these credentials in
-the Worker runtime variables or in source control.
+the account that owns these resources, including D1 read/edit permissions and
+Workers Scripts read/edit permissions for resource verification and
+deployment. Do not put these credentials in Worker runtime variables or
+source control.
+
+### First production deployment
+
+Before enabling production deployment, use an authenticated Wrangler CLI to
+run the read-only `npx wrangler d1 list` command. Confirm the existing
+production database name and UUID, then replace both placeholders in
+`cloudflare/wrangler.production.toml`. Also confirm in Cloudflare that the
+existing `dfi-instagram-webhook` Worker is present and that any existing `DB`
+D1 binding targets that same database. Do not create a replacement Worker or
+database. The GitHub workflow repeats these checks before making changes.
+
+After review and approval, use a workflow dispatch on the `main` branch for a
+manual first deployment. The workflow applies production migrations before
+deploying the Worker. It preserves dashboard-managed variables and existing
+secrets; verify `META_ACCESS_TOKEN`, `META_APP_SECRET`, and `META_VERIFY_TOKEN`
+are configured on the existing production Worker. The workflow does not modify
+the Meta callback URL.
 
 ## Tests
 
-The GitHub Actions build validates D1 migrations locally, then runs the
+The GitHub Actions workflows validate D1 migrations locally, then run the
 WebAssembly, parser, Worker simulation, C++ amortization, and browser tests.
 The browser tests cover rate-revision projections, both prepayment strategies,
 dynamic prepayment rows, and scenario validation. The Worker
