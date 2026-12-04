@@ -53,9 +53,9 @@ Cloudflare Cron
        +-> same per-sender queue/retry path
 ```
 
-The runtime entry is `cloudflare/worker/index.js`. Development configuration
-comes from `cloudflare/wrangler.toml`; production uses
-`cloudflare/wrangler.production.toml`.
+The runtime entry is `cloudflare/worker/index.js`. Production configuration
+comes from `cloudflare/wrangler.production.toml`. Local D1 migration validation
+uses the isolated `cloudflare/wrangler.local.toml`.
 
 ## 3. Source map
 
@@ -72,8 +72,8 @@ comes from `cloudflare/wrangler.toml`; production uses
 | [`src/wasm/loan_worker.cpp`](../src/wasm/loan_worker.cpp) | C ABI bridge and exported numeric result buffers. |
 | [`cloudflare/worker/instagram_client.mjs`](../cloudflare/worker/instagram_client.mjs) | Meta Graph API send request and send-error classification. |
 | [`cloudflare/migrations/`](../cloudflare/migrations) | D1 schema evolution. |
-| [`cloudflare/wrangler.toml`](../cloudflare/wrangler.toml) | Worker, D1, Cron, and observability configuration. |
 | [`cloudflare/wrangler.production.toml`](../cloudflare/wrangler.production.toml) | Production Worker, D1, access mode, Cron, and observability configuration. |
+| [`cloudflare/wrangler.local.toml`](../cloudflare/wrangler.local.toml) | Test-only D1 identity for local migration validation; no Worker entry point. |
 
 ## 4. Webhook request lifecycle
 
@@ -785,54 +785,44 @@ Error logs may include sender ID, message ID, and truncated send error.
 
 ## 25. Deployment
 
-Development deploys from:
-
-- worker name `dfi-instagram-webhook-dev`;
-- D1 database `dfi-instagram-conversations-dev`;
-- one-minute Cron Trigger;
-- `keep_vars = true` to preserve dashboard variables.
-
 Production deploys from `cloudflare/wrangler.production.toml`:
 
 - worker name `dfi-instagram-webhook`;
-- the verified existing production D1 database bound as `DB`;
+- D1 binding `DB` -> `dfi-instagram-conversations-prod`
+  (`50fbb2de-ca13-4f1e-986f-5a55848e3e9d`);
 - `BOT_ACCESS_MODE = "PUBLIC"`;
-- the same compatibility date, observability, and one-minute Cron Trigger;
+- one-minute Cron Trigger and enabled observability;
 - `keep_vars = true` to preserve dashboard variables.
 
-Production D1 is configured as `dfi-instagram-conversations-prod`
-(`50fbb2de-ca13-4f1e-986f-5a55848e3e9d`), separate from the development
-database. The production workflow verifies the database exists with that exact
-name and UUID, verifies the existing Worker before deployment, and rejects a
-conflicting existing `DB` binding.
+This is the only Worker deployment configuration. The old development Worker
+and D1 resources are retained temporarily but are no longer deployed or used
+by GitHub Actions. Local migration tests use a distinct D1 identity and
+`--local`; they share the production migration files without using the remote
+production database.
 
-GitHub Actions:
+The first production release is manual only. The deployment job:
 
-1. builds the standalone Worker Wasm;
-2. validates D1 migrations locally;
-3. bundles the Worker;
-4. runs parser, reliability simulation, browser, and C++ tests;
-5. uploads the tested Worker Wasm artifact;
-6. applies remote migrations before deploying the Worker.
+1. is dispatched with `main` selected and waits for the protected `production`
+   GitHub Actions environment approval;
+2. checks out the exact workflow-run commit and downloads that run's tested
+   Worker WASM artifact;
+3. verifies the production config and exact D1 name/UUID, then verifies that
+   the existing production Worker is present;
+4. rejects a conflicting existing `DB` binding; if no binding exists, the
+   production Wrangler config supplies the expected D1 binding;
+5. applies remote production migrations;
+6. deploys the existing `dfi-instagram-webhook` Worker.
 
-Development deploys occur:
+The production job requires successful WebAssembly and C++ build/test jobs.
+It cannot run on pushes, pull requests, or any branch other than `main`.
+Automatic Worker deployment on `main` is intentionally disabled until the
+first release has been validated. The website workflow remains unchanged.
 
-- on a push to `develop`;
-- for same-repository pull requests targeting `develop`.
-
-Production deploys occur only after successful test jobs:
-
-- automatically on pushes to `main`;
-- manually through `workflow_dispatch` when `main` is selected.
-
-Pull requests and `develop` can never deploy production. The production job
-uses the artifact from that same successful workflow run, and its Cloudflare
-resource checks are read-only. Production credentials are the
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` Actions secrets.
-
-Fork pull requests validate but do not use Cloudflare credentials or deploy.
-The Cloudflare development Worker and D1 database are shared, so concurrent PR
-deployments replace the same tested environment.
+The deployment uses the `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` Actions secrets. Wrangler does not delete existing
+production secrets, and `keep_vars = true` preserves dashboard-managed
+variables. No Worker or database is created, and no Meta callback setting is
+changed.
 
 ## 26. Test strategy
 

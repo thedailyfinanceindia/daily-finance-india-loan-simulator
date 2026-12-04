@@ -72,7 +72,7 @@ jobs:
         run: npm install --no-save esbuild playwright wrangler@4.161.0
 
       - name: Validate D1 migrations locally
-        run: npx wrangler d1 migrations apply dfi-instagram-conversations-dev --local --config cloudflare/wrangler.toml
+        run: npx wrangler d1 migrations apply dfi-instagram-conversations-local-test --local --config cloudflare/wrangler.local.toml
 
       - name: Bundle Cloudflare Worker for local simulation
         run: >
@@ -143,89 +143,20 @@ jobs:
       - name: Run C++ tests
         run: ctest --test-dir build --output-on-failure
 
-  deploy-staging-worker:
-    name: Deploy Instagram Worker to Cloudflare Staging
-
-    if: >
-      (
-        github.event_name == 'push' &&
-        github.ref == 'refs/heads/develop'
-      ) ||
-      (
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.base.ref == 'develop' &&
-        github.event.pull_request.head.repo.full_name == github.repository
-      )
-
-    needs: build
-    runs-on: ubuntu-latest
-
-    concurrency:
-      group: dfi-shared-staging-worker
-      cancel-in-progress: false
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download Worker Wasm artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: dfi-instagram-worker-wasm
-          path: cloudflare/worker
-
-      - name: Verify deployment files
-        run: |
-          test -f cloudflare/wrangler.toml
-          test -f cloudflare/worker/index.js
-          test -f cloudflare/worker/conversation.mjs
-          test -f cloudflare/worker/d1_store.mjs
-          test -f cloudflare/worker/input_parser.mjs
-          test -f cloudflare/worker/instagram_client.mjs
-          test -f cloudflare/worker/loan_worker.wasm
-          test -f cloudflare/worker/loan_engine.mjs
-          test -f cloudflare/worker/message_processor.mjs
-          test -f cloudflare/worker/webhook_protocol.mjs
-          test -f cloudflare/migrations/0002_processed_messages.sql
-          test -f cloudflare/migrations/0003_webhook_reliability.sql
-          test -f cloudflare/migrations/0004_terminal_webhook_failures.sql
-          test -f cloudflare/migrations/0005_conversation_state_data.sql
-
-      - name: Apply staging D1 migrations
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.161.0"
-          workingDirectory: cloudflare
-          command: d1 migrations apply dfi-instagram-conversations-dev --remote --config wrangler.toml
-
-      - name: Deploy staging Worker
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.161.0"
-          workingDirectory: cloudflare
-          command: deploy --config wrangler.toml
-
   deploy-production-worker:
     name: Deploy Instagram Worker to Cloudflare Production
 
     if: >
-      (
-        github.event_name == 'push' &&
-        github.ref == 'refs/heads/main'
-      ) ||
-      (
-        github.event_name == 'workflow_dispatch' &&
-        github.ref == 'refs/heads/main'
-      )
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
 
     needs:
       - build
       - cpp-build-and-test
     runs-on: ubuntu-latest
+
+    environment:
+      name: production
 
     concurrency:
       group: dfi-production-worker
@@ -234,6 +165,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Download Worker Wasm artifact
         uses: actions/download-artifact@v4
@@ -290,6 +223,10 @@ jobs:
               raise SystemExit("Production config must set BOT_ACCESS_MODE to PUBLIC.")
           if config.get("keep_vars") is not True:
               raise SystemExit("Production config must preserve dashboard-managed variables.")
+          if config.get("triggers", {}).get("crons") != ["* * * * *"]:
+              raise SystemExit("Production config must preserve the one-minute Cron Trigger.")
+          if config.get("observability", {}).get("enabled") is not True:
+              raise SystemExit("Production config must keep observability enabled.")
 
           databases = config.get("d1_databases", [])
           if len(databases) != 1 or databases[0].get("binding") != "DB":
@@ -298,10 +235,12 @@ jobs:
           database = databases[0]
           database_name = database.get("database_name", "")
           database_id = database.get("database_id", "")
-          if database_name.startswith("REPLACE_") or not re.fullmatch(r"[A-Za-z0-9_-]+", database_name):
-              raise SystemExit("Set the verified production D1 database name in wrangler.production.toml.")
+          if database_name != "dfi-instagram-conversations-prod":
+              raise SystemExit("Production config must use dfi-instagram-conversations-prod.")
           if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", database_id):
-              raise SystemExit("Set the verified production D1 UUID in wrangler.production.toml.")
+              raise SystemExit("Production config must contain a valid D1 UUID.")
+          if database_id.lower() != "50fbb2de-ca13-4f1e-986f-5a55848e3e9d":
+              raise SystemExit("Production config must use the approved production D1 UUID.")
           if database_name == "dfi-instagram-conversations-dev" or database_id.lower() == "8f543a30-1463-4218-aacc-753cc320eec9":
               raise SystemExit("Production must never target the development D1 database.")
 

@@ -1,0 +1,9 @@
+name = "dfi-instagram-local-test"
+compatibility_date = "2026-12-04"
+workers_dev = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dfi-instagram-conversations-local-test"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

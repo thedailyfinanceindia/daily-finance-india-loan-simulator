@@ -20,7 +20,8 @@ This is a navigation index, not a replacement for subsystem documentation.
   -> `src/wasm/loan_worker.cpp` -> C++ engine.
 - Native: CMake `dfi_loan_engine` library -> `src/main.cpp` and C++ tests.
 - Production behavior and deployment are summarized by `README.md`;
-  do not alter `.github/workflows/` or `cloudflare/wrangler.toml` unless explicitly requested.
+  do not alter `.github/workflows/` or Cloudflare Wrangler configuration unless
+  explicitly requested.
 
 ## Authoritative references
 

@@ -109,36 +109,43 @@ retained for compatibility and periodic cleanup.
 
 ## Cloudflare configuration and deployment
 
-Development uses [`cloudflare/wrangler.toml`](cloudflare/wrangler.toml) and
-targets `dfi-instagram-webhook-dev` with D1 database
-`dfi-instagram-conversations-dev`. Production uses the separate
-[`cloudflare/wrangler.production.toml`](cloudflare/wrangler.production.toml)
-for `dfi-instagram-webhook`, the existing production D1 database, and
-`BOT_ACCESS_MODE = "PUBLIC"`. Both configurations retain the same compatibility
-date, observability settings, and one-minute Cron Trigger. Do not copy the
-development database UUID into production configuration.
+Production uses one Worker, [`cloudflare/wrangler.production.toml`](cloudflare/wrangler.production.toml),
+and one D1 database:
 
-The production Wrangler file targets `dfi-instagram-conversations-prod`
-(`50fbb2de-ca13-4f1e-986f-5a55848e3e9d`). The production workflow verifies that
-the configured name and UUID match exactly one existing database and that the
-named production Worker already exists before changing anything. If that
-Worker has a `DB` binding, it must point to this database. The workflow applies
-remote migrations before deploying and uses the tested
-`dfi-instagram-worker-wasm` artifact.
+- Worker: `dfi-instagram-webhook`
+- D1 binding: `DB` -> `dfi-instagram-conversations-prod`
+  (`50fbb2de-ca13-4f1e-986f-5a55848e3e9d`)
+- Access mode: `PUBLIC`
 
-Production deployment runs only after the C++ and WebAssembly/browser/Worker
-test jobs succeed, on a push to `main` or a manual `workflow_dispatch` run
-selected on `main`. It never deploys production on `develop` or pull requests.
-The existing development deployment remains limited to pushes to `develop`
-and same-repository pull requests targeting `develop`.
+The former development Worker and database are retained temporarily, but
+GitHub Actions no longer deploys them. The old development Wrangler config has
+been removed. Local schema tests use
+[`cloudflare/wrangler.local.toml`](cloudflare/wrangler.local.toml), which has a
+test-only D1 identity, no Worker entry point, and is used only with Wrangler's
+`--local` D1 emulator.
 
-Configure these values in the Cloudflare Worker settings; do not commit their
-values to the repository:
+The production workflow verifies the exact Worker/database names, database
+UUID, and existing Worker before touching production. An existing `DB`
+binding must match the configured database; no binding is added by the
+deployment unless none exists, while any conflicting binding fails safely.
+It never creates a Worker or database, and applies remote migrations before
+deploying the tested `dfi-instagram-worker-wasm` artifact.
+
+The first production deployment is manual only: run `workflow_dispatch` on
+`main`. The job requires the GitHub Actions `production` environment, with
+required reviewers configured in repository environment protection. It waits
+for successful C++ and WebAssembly/test jobs. Production is not deployed by
+pushes, pull requests, or `develop`; the existing website deployment on pushes
+to `main` is unchanged.
+
+Keep runtime secrets in the existing Cloudflare Worker settings; do not commit
+their values. Production access mode is explicitly set to `PUBLIC` in the
+production Wrangler config:
 
 | Name | Type | Purpose |
 | --- | --- | --- |
-| `ALLOWED_INSTAGRAM_SENDER_IDS` | Variable | Comma-separated Instagram sender IDs allowed to use the bot. |
-| `BOT_ACCESS_MODE` | Variable | Use `TESTERS` for the sender allow-list. The Worker defaults to `TESTERS`. |
+| `ALLOWED_INSTAGRAM_SENDER_IDS` | Variable | Comma-separated sender IDs used only when access mode is `TESTERS`. |
+| `BOT_ACCESS_MODE` | Variable | Production is configured as `PUBLIC`; all Instagram senders can use the bot. |
 | `META_ACCESS_TOKEN` | Secret | Authorizes replies through the Instagram API. |
 | `META_APP_SECRET` | Secret | Verifies webhook request signatures. |
 | `META_VERIFY_TOKEN` | Secret | Verifies the webhook subscription with Meta. |
@@ -158,35 +165,33 @@ source control.
 
 ### First production deployment
 
-Before production deployment, use an authenticated Wrangler CLI to run the
-read-only `npx wrangler d1 list` command and confirm the configured production
-database name and UUID. Also confirm in Cloudflare that the existing
-`dfi-instagram-webhook` Worker is present and that any existing `DB` D1 binding
-targets that same database. Do not create a replacement Worker or database.
-The GitHub workflow repeats these checks before making changes.
+Configure GitHub repository environment `production` with required reviewers
+before dispatching the workflow. After review and approval, run
+**Build and Deploy Loan Calculator** through `workflow_dispatch` with branch
+`main`. The deployment sequence is: checkout the workflow run's exact commit,
+download its tested Worker WASM artifact, verify the production config and
+existing Worker/database/binding, apply production D1 migrations, then deploy
+`dfi-instagram-webhook`. A mismatched binding or missing Worker/database stops
+the job before migrations. A missing `DB` binding is added from the explicit
+production config.
 
-After review and approval, use a workflow dispatch on the `main` branch for a
-manual first deployment. The workflow applies production migrations before
-deploying the Worker. It preserves dashboard-managed variables and existing
-secrets; verify `META_ACCESS_TOKEN`, `META_APP_SECRET`, and `META_VERIFY_TOKEN`
-are configured on the existing production Worker. The workflow does not modify
-the Meta callback URL.
+The workflow does not change the Meta callback URL or overwrite existing
+production secrets. `keep_vars = true` preserves dashboard-managed variables;
+confirm `META_ACCESS_TOKEN`, `META_APP_SECRET`, and `META_VERIFY_TOKEN` are
+already configured on the existing Worker.
 
 ## Tests
 
-The GitHub Actions workflows validate D1 migrations locally, then run the
-WebAssembly, parser, Worker simulation, C++ amortization, and browser tests.
+GitHub Actions validates production migrations against a fresh local D1
+emulator, then runs the WebAssembly, parser, Worker simulation, C++ amortization,
+and browser tests. No Cloudflare credentials or remote D1 are used for that
+validation.
 The browser tests cover rate-revision projections, both prepayment strategies,
 dynamic prepayment rows, and scenario validation. The Worker
 simulation uses an in-memory D1 substitute and intercepts outgoing `fetch`
-calls; it does not contact Cloudflare or Instagram. A successful pull request
-build targeting `develop` deploys the Instagram Worker to staging when the PR
-comes from this repository. A push to `develop` also deploys staging. Pull
-requests from forks run validation only because Cloudflare credentials are not
-available to them. PR deployments use the existing shared staging Worker and
-D1 database, so each deployment replaces the code currently being tested there;
-coordinate staging tests if multiple PRs are open. Production website
-deployment remains limited to pushes to `main`.
+calls; it does not contact Cloudflare or Instagram. Pull requests and pushes
+run tests only; none deploys an Instagram Worker. The website deployment
+continues on pushes to `main`.
 
 ### Run the pre-push tests on Windows
 
@@ -249,33 +254,9 @@ older events that arrive after a newer event was processed. No webhook can
 guarantee ordering if an older event arrives after a newer event has already
 been processed, and equal timestamps cannot disambiguate provider order.
 
-## Controlled staging concurrency check
+## Worker test boundaries
 
-Use this procedure only with the staging Worker, an isolated staging D1
-database, and Instagram test accounts. The Worker sends real replies to
-recipients, so do not use customer accounts or production credentials.
-
-1. Confirm the staging Worker is deployed, its D1 migrations have succeeded,
-   and Workers Logs are enabled.
-2. Set `BOT_ACCESS_MODE` to `TESTERS` and configure
-   `ALLOWED_INSTAGRAM_SENDER_IDS` with only the test accounts. Never switch to
-   `PUBLIC` for a load test.
-3. Start with one test account. Send `HI`, then complete the amount, rate, and
-   tenure steps. Confirm the reply and resulting conversation behavior before
-   adding more testers.
-4. Have a small group of test accounts send `HI` within the same short
-   interval. Begin with only a few accounts; inspect the results before
-   increasing the group. Repeat the normal conversation steps on separate
-   accounts to check that state and replies remain isolated.
-5. After each wave, review the Worker **Observability** logs and D1 metrics.
-   Record request duration, invocation errors, D1 errors, and Instagram Send
-   API errors. Stop the test if errors appear, latency rises sharply, or an
-   account limit is approached.
-6. Confirm an older event arriving after a newer one gets a resend prompt,
-   rather than advancing or overwriting the conversation. Do not use rapid,
-   out-of-order steps as a load test; ordinary users should follow each reply.
-
-Keep each test short and low-volume, and stay within the limits of the
-Cloudflare and Meta accounts. This manual check is a cautious staging exercise,
-not a sustained-throughput benchmark. Use a separately reviewed, explicitly
-rate-limited test plan before attempting a larger load test.
+Worker concurrency, retries, ordering, and access control are exercised by
+the local signed-webhook simulation with an in-memory D1 test double. Do not
+use the public production Worker for load testing. The retained development
+Cloudflare resources are not deployed or used by GitHub Actions.
